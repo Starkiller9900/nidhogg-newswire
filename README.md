@@ -41,13 +41,18 @@ A tier 1 push reads: source and time, headline - [matched: keyword] - link.
 `watch_prices.py` runs right after `poll.py`. If it fails, it only writes one line in the log; the
 news poll is never affected. It decides for itself when to do a full check: at most once every
 10 minutes on weekdays from 4:00 AM to 8:00 PM ET, and at most once an hour otherwise (both with
-1 minute of slack, because start times wobble). BTC-USD is checked on every workflow run.
+1 minute of slack, because start times wobble). BTC-USD is checked on every workflow run, and so
+are the S&P 500 and Nasdaq futures while US stock markets are closed (Sunday from 6 PM ET, and
+weekdays 8 PM to 4 AM ET).
 
-Symbols: SPY, QQQ, ^VIX, NVDA, MU, DELL, DE, ASX, EME, NTAP, USO, TLT, BTC-USD, CAT, HUBB, WMB, CENX.
+Symbols: SPY, QQQ, ^VIX, NVDA, MU, DELL, DE, ASX, EME, NTAP, USO, TLT, BTC-USD, CAT, HUBB, WMB, CENX,
+plus three overnight gauges: ES=F (S&P 500 futures), NQ=F (Nasdaq futures) and ^N225 (Nikkei 225).
+The gauges compare Yahoo's latest price with Yahoo's own prior settlement or close, and push text
+like `ES=F -2.4% overnight (futures)`.
 
 It reads Yahoo's daily bars for each symbol, and for stocks and ETFs also the 5-minute bars
 including premarket and after-hours. Moves are labeled premarket, regular or after-hours.
-It pushes when SPY moves 2% or more, QQQ 3%, ^VIX 15%, anything else 8%. One push per symbol, per
+It pushes when SPY moves 2% or more, QQQ 3%, ^VIX 15%, ES=F 2%, NQ=F 3%, ^N225 3%, anything else 8%. One push per symbol, per
 kind of alert, per trading day; another only if the move grows by another full step (for example
 SPY at 4%). Moves from data older than 20 hours are not pushed (so Friday's after-hours move is not
 pushed again on Sunday).
@@ -84,7 +89,7 @@ python3 poll.py              # normal run
 python3 poll.py --dry-run    # fetch and print only; sends nothing, writes nothing
 python3 poll.py --test       # runs the 10 test items through the rules and sends ONE test push
 python3 poll.py --last24h    # prints the last 24 hours of tier 2 matches
-python3 watch_prices.py --dry-run   # fetch all 17 symbols and print the moves; sends and writes nothing
+python3 watch_prices.py --dry-run   # fetch all 20 symbols and print the moves; sends and writes nothing
 python3 watch_prices.py --test      # sends ONE fake alert labeled "TEST: price watcher"
 ```
 

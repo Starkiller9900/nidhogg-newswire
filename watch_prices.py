@@ -37,10 +37,13 @@ QUOTE_PAGE = "https://finance.yahoo.com/quote/"
 NTFY_URL = "https://ntfy.sh/"
 
 SYMBOLS = ["SPY", "QQQ", "^VIX", "NVDA", "MU", "DELL", "DE", "ASX", "EME", "NTAP",
-           "USO", "TLT", "BTC-USD", "CAT", "HUBB", "WMB", "CENX"]
+           "USO", "TLT", "BTC-USD", "CAT", "HUBB", "WMB", "CENX",
+           "ES=F", "NQ=F", "^N225"]   # the last three are overnight gauges
 NO_INTRADAY = {"^VIX", "BTC-USD"}    # index and crypto: daily bars only, no premarket/after-hours
 ALWAYS = "BTC-USD"                    # trades around the clock: checked on every workflow run
-THRESHOLDS = {"SPY": 2.0, "QQQ": 3.0, "^VIX": 15.0}
+FUTURES = ["ES=F", "NQ=F"]            # checked on every workflow run while US stock markets are closed
+GAUGES = {"ES=F", "NQ=F", "^N225"}    # overnight gauges: Yahoo's live price vs its own prior settlement/close
+THRESHOLDS = {"SPY": 2.0, "QQQ": 3.0, "^VIX": 15.0, "ES=F": 2.0, "NQ=F": 3.0, "^N225": 3.0}
 DEFAULT_THRESHOLD = 8.0
 
 BUSY_EVERY = 600       # weekdays 4:00 AM - 8:00 PM ET: at most once every 10 minutes
@@ -158,6 +161,27 @@ def regular_window(intraday_meta, day):
     off = to_eastern(datetime(day.year, day.month, day.day, 12, tzinfo=timezone.utc)).utcoffset()
     base = datetime(day.year, day.month, day.day, tzinfo=timezone(off))
     return (base + timedelta(hours=9, minutes=30)).timestamp(), (base + timedelta(hours=16)).timestamp()
+
+
+def measure_gauge(symbol, res, now):
+    """Overnight gauge: Yahoo's latest price (meta.regularMarketPrice) vs Yahoo's prior
+    settlement/close for it (meta.previousClose, from the range=1d chart)."""
+    meta = res.get("meta") or {}
+    price, t = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
+    ref = meta.get("previousClose") or meta.get("chartPreviousClose")
+    if not (price and t and ref):
+        raise RuntimeError("no usable price or prior close in Yahoo's data")
+    if symbol in FUTURES:
+        # CME's trading day starts at 6 PM ET the evening before, so shift 6 hours to get it
+        day = to_eastern(datetime.fromtimestamp(t, timezone.utc) + timedelta(hours=6)).date()
+        e = to_eastern(now)
+        us_open = e.weekday() < 5 and (9, 30) <= (e.hour, e.minute) < (16, 0)
+        label = "(futures)" if us_open else "overnight (futures)"
+    else:
+        day = datetime.fromtimestamp(t + (meta.get("gmtoffset") or 0), timezone.utc).date()  # exchange date
+        label = "overnight (Tokyo)"
+    return {"live": {"price": price, "ref": ref, "move": pct(price, ref), "label": label,
+                     "type": "overnight", "ts": t, "day": day.isoformat()}, "close": None}
 
 
 def measure(symbol, daily, intraday, now):
@@ -303,6 +327,14 @@ def load_kill_lines():
 
 # ---------- one run ----------
 
+def is_night(now):
+    """US stock markets closed but futures trading: Sunday from 6 PM ET, and weekdays
+    8 PM to 4 AM ET (Monday to Thursday evenings, through Friday 4 AM)."""
+    e = to_eastern(now)
+    wd = e.weekday()   # Monday = 0, Sunday = 6
+    return (wd == 6 and e.hour >= 18) or (wd <= 3 and e.hour >= 20) or (wd <= 4 and e.hour < 4)
+
+
 def is_busy(now):
     e = to_eastern(now)
     return e.weekday() < 5 and 4 <= e.hour < 20
@@ -321,9 +353,9 @@ def run(dry_run):
     every = BUSY_EVERY if is_busy(now) else QUIET_EVERY
     last = datetime.fromisoformat(state["last_run"]) if state.get("last_run") else None
     full = dry_run or last is None or (now - last).total_seconds() >= every - SLACK
-    symbols = SYMBOLS if full else [ALWAYS]
+    symbols = SYMBOLS if full else [ALWAYS] + (FUTURES if is_night(now) else [])
     print(f"price watcher at {iso_et(now)}: "
-          + ("all symbols" if full else f"{ALWAYS} only (full check at most every {every // 60} min)")
+          + ("all symbols" if full else f"{', '.join(symbols)} only (full check at most every {every // 60} min)")
           + (" (dry run)" if dry_run else ""))
 
     kill = load_kill_lines()
@@ -331,6 +363,10 @@ def run(dry_run):
     fetched, failed, results = [], [], {}
     for sym in symbols:
         try:
+            if sym in GAUGES:
+                results[sym] = measure_gauge(sym, yahoo.chart(sym, "range=1d&interval=5m&includePrePost=true"), now)
+                fetched.append(sym)
+                continue
             daily = yahoo.chart(sym, "range=5d&interval=1d")
             intraday = None
             if sym not in NO_INTRADAY:
@@ -342,7 +378,7 @@ def run(dry_run):
             print(f"  FAIL  {sym}: {e}")
 
     # table of moves
-    print(f"  {'symbol':<8} {'last':>11} {'session':<16} {'move':>7} {'vs close':>11}   {'regular close move':<26}")
+    print(f"  {'symbol':<8} {'last':>11} {'session':<20} {'move':>7} {'vs close':>11}   {'regular close move':<26}")
     for sym in symbols:
         m = results.get(sym)
         if m is None:
@@ -350,9 +386,9 @@ def run(dry_run):
         lv, cl = m["live"], m["close"]
         cl_txt = f"{cl['move']:+.2f}% ({cl['day']})" if cl else "-"
         if lv:
-            print(f"  {sym:<8} {fmt(lv['price']):>11} {lv['label']:<16} {lv['move']:>+6.2f}% {fmt(lv['ref']):>11}   {cl_txt}")
+            print(f"  {sym:<8} {fmt(lv['price']):>11} {lv['label']:<20} {lv['move']:>+6.2f}% {fmt(lv['ref']):>11}   {cl_txt}")
         else:
-            print(f"  {sym:<8} {'-':>11} {'-':<16} {'-':>7} {'-':>11}   {cl_txt}")
+            print(f"  {sym:<8} {'-':>11} {'-':<20} {'-':>7} {'-':>11}   {cl_txt}")
 
     # alerts with dedupe: one push per symbol per type per trading day, again only if the move
     # has grown by another full threshold step

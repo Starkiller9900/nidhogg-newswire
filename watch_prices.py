@@ -51,6 +51,7 @@ QUIET_EVERY = 3600     # otherwise: at most once an hour
 SLACK = 60             # workflow start times jitter; without this a 5-minute trigger turns 10 min into 15
 HEARTBEAT_EVERY = 3600
 STALE_HOURS = 20       # don't push a move (or an at-risk print) from data older than this
+BASELINE_MAX_DAYS = 3  # futures: never push a move measured against a baseline older than this
 KEEP_DAYS = 7          # forget dedupe entries older than this
 
 
@@ -163,25 +164,47 @@ def regular_window(intraday_meta, day):
     return (base + timedelta(hours=9, minutes=30)).timestamp(), (base + timedelta(hours=16)).timestamp()
 
 
-def measure_gauge(symbol, res, now):
-    """Overnight gauge: Yahoo's latest price (meta.regularMarketPrice) vs Yahoo's prior
-    settlement/close for it (meta.previousClose, from the range=1d chart)."""
+def measure_gauge(symbol, res, now, daily=None):
+    """Overnight gauge. ^N225: Yahoo's latest price vs Yahoo's prior close (meta.previousClose).
+    ES=F / NQ=F: latest price vs the close of the most recent COMPLETED daily bar, i.e. the last
+    bar dated before the current session's trading day. Yahoo's meta.previousClose for futures
+    can lag after a holiday, so it is only used as a cross-check."""
     meta = res.get("meta") or {}
     price, t = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
-    ref = meta.get("previousClose") or meta.get("chartPreviousClose")
-    if not (price and t and ref):
-        raise RuntimeError("no usable price or prior close in Yahoo's data")
+    yahoo_prev = meta.get("previousClose") or meta.get("chartPreviousClose")
+    if not (price and t):
+        raise RuntimeError("no usable price in Yahoo's data")
+    note = None
     if symbol in FUTURES:
         # CME's trading day starts at 6 PM ET the evening before, so shift 6 hours to get it
         day = to_eastern(datetime.fromtimestamp(t, timezone.utc) + timedelta(hours=6)).date()
+        session_start = (to_eastern(datetime.fromtimestamp(t, timezone.utc) + timedelta(hours=6))
+                         .replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(hours=6)).timestamp()
+        # completed = dated before the current trading day AND stamped before this session began
+        done = [(et(ts).date(), c) for ts, c in bars(daily or {}) if et(ts).date() < day and ts < session_start]
+        if not done:
+            raise RuntimeError("no completed daily bar to use as the baseline")
+        base_day, ref = done[-1]
+        source = f"last completed daily bar {base_day.isoformat()} close {fmt(ref)}"
+        if yahoo_prev:
+            gap = abs(pct(ref, yahoo_prev))
+            source += f"; Yahoo previousClose {fmt(yahoo_prev)}"
+            if gap > 0.5:
+                note = (f"  {symbol}: baseline = {source} (they differ by {gap:.1f}%; using the daily bar "
+                        f"because previousClose can lag after a holiday)")
         e = to_eastern(now)
         us_open = e.weekday() < 5 and (9, 30) <= (e.hour, e.minute) < (16, 0)
         label = "(futures)" if us_open else "overnight (futures)"
     else:
+        if not yahoo_prev:
+            raise RuntimeError("no usable prior close in Yahoo's data")
+        ref, base_day, source = yahoo_prev, None, f"Yahoo previousClose {fmt(yahoo_prev)}"
         day = datetime.fromtimestamp(t + (meta.get("gmtoffset") or 0), timezone.utc).date()  # exchange date
         label = "overnight (Tokyo)"
     return {"live": {"price": price, "ref": ref, "move": pct(price, ref), "label": label,
-                     "type": "overnight", "ts": t, "day": day.isoformat()}, "close": None}
+                     "type": "overnight", "ts": t, "day": day.isoformat(),
+                     "base_day": base_day.isoformat() if base_day else None, "source": source},
+            "close": None, "note": note}
 
 
 def measure(symbol, daily, intraday, now):
@@ -364,7 +387,11 @@ def run(dry_run):
     for sym in symbols:
         try:
             if sym in GAUGES:
-                results[sym] = measure_gauge(sym, yahoo.chart(sym, "range=1d&interval=5m&includePrePost=true"), now)
+                daily = yahoo.chart(sym, "range=5d&interval=1d") if sym in FUTURES else None
+                m = measure_gauge(sym, yahoo.chart(sym, "range=1d&interval=5m&includePrePost=true"), now, daily)
+                if m["note"]:
+                    print(m["note"])
+                results[sym] = m
                 fetched.append(sym)
                 continue
             daily = yahoo.chart(sym, "range=5d&interval=1d")
@@ -390,6 +417,11 @@ def run(dry_run):
         else:
             print(f"  {sym:<8} {'-':>11} {'-':<20} {'-':>7} {'-':>11}   {cl_txt}")
 
+    for sym in symbols:
+        lv = (results.get(sym) or {}).get("live")
+        if sym in GAUGES and lv:
+            print(f"  baseline {sym}: {lv['source']}")
+
     # alerts with dedupe: one push per symbol per type per trading day, again only if the move
     # has grown by another full threshold step
     to_send = []
@@ -397,6 +429,13 @@ def run(dry_run):
         for typ, day, steps, text, rule, ts in find_alerts(sym, m, kill.get(sym.upper()), now):
             key = f"{sym}|{typ}|{day}"
             if steps > state["alerts"].get(key, {}).get("steps", 0):
+                base_day = (m.get("live") or {}).get("base_day")
+                if sym in FUTURES and base_day:
+                    age = (to_eastern(now).date() - datetime.fromisoformat(base_day).date()).days
+                    if age > BASELINE_MAX_DAYS:
+                        print(f"  baseline stale: {sym} baseline is from {base_day} ({age} days old); "
+                              f"not pushing '{text}'")
+                        continue
                 state["alerts"][key] = {"steps": steps, "day": day}
                 to_send.append((sym, text, rule, ts))
 

@@ -1,8 +1,9 @@
 # nidhogg-newswire
 
-A small, free news watcher. Every 5 minutes GitHub runs `poll.py`, which **reads** a few public
-websites, writes down anything that matches your watchlist, and sends the most important matches
-to your phone through the free ntfy app.
+A small, free news and price watcher. Every 5 minutes cron-job.org starts the GitHub workflow,
+which runs `poll.py` (it **reads** a few public websites, writes down anything that matches your
+watchlist, and sends the most important matches to your phone through the free ntfy app) and then
+`watch_prices.py` (it reads public Yahoo chart data and pushes big price moves).
 
 It only reads public pages and sends phone alerts. There is **no trading code, no logins to any
 exchange or brokerage, and no connection to any account.**
@@ -33,6 +34,32 @@ it skips that site for that run and writes that down. It never tries to get arou
 
 If 3 or more sources fail in one run, you get one tier 1 push saying so (at most once an hour).
 
+A tier 1 push reads: source and time, headline - [matched: keyword] - link.
+
+## The price watcher
+
+`watch_prices.py` runs right after `poll.py`. If it fails, it only writes one line in the log; the
+news poll is never affected. It decides for itself when to do a full check: at most once every
+10 minutes on weekdays from 4:00 AM to 8:00 PM ET, and at most once an hour otherwise (both with
+1 minute of slack, because start times wobble). BTC-USD is checked on every workflow run.
+
+Symbols: SPY, QQQ, ^VIX, NVDA, MU, DELL, DE, ASX, EME, NTAP, USO, TLT, BTC-USD, CAT, HUBB, WMB, CENX.
+
+It reads Yahoo's daily bars for each symbol, and for stocks and ETFs also the 5-minute bars
+including premarket and after-hours. Moves are labeled premarket, regular or after-hours.
+It pushes when SPY moves 2% or more, QQQ 3%, ^VIX 15%, anything else 8%. One push per symbol, per
+kind of alert, per trading day; another only if the move grows by another full step (for example
+SPY at 4%). Moves from data older than 20 hours are not pushed (so Friday's after-hours move is not
+pushed again on Sunday).
+
+**Kill lines** come only from the `KILL_LINES` repo secret (JSON, symbol to price). The numbers are
+never written to this repo, the logs or the pushes. A regular close below a line pushes
+`KILL LINE HIT: <symbol>`; a premarket or after-hours print below it pushes
+`watch: kill line at risk: <symbol>`.
+
+Yahoo is asked politely: honest User-Agent, one request at a time, 2 to 4 seconds apart. On HTTP
+429 it waits 5 seconds and retries once; a 403 or a second 429 stops that run's price fetching.
+
 ## The files
 
 | File | What it is |
@@ -40,9 +67,12 @@ If 3 or more sources fail in one run, you get one tier 1 push saying so (at most
 | `poll.py` | the program. Runs once and stops. |
 | `watchlist.json` | your lists of companies, keywords and 8-K items. Edit this to change what it watches. |
 | `test_items.json` | 10 real items from 25 Nov 2026, used only by the test mode |
-| `.github/workflows/poll.yml` | tells GitHub to run `poll.py` every 5 minutes |
+| `watch_prices.py` | the price watcher. Runs once and stops. |
+| `.github/workflows/poll.yml` | the workflow cron-job.org starts every 5 minutes; also has a backstop schedule (every 10 minutes) |
 | `seen.json` | made automatically. Remembers what was already reported so you never get the same alert twice. |
-| `alerts.jsonl` | made automatically. One line per match: the item's own time, the time we saw it, tier, source, title, link. Failed sources are logged here too, with tier `error`. |
+| `alerts.jsonl` | made automatically. One line per match: the item's own time, the time we saw it, tier, source, title, link. Failed sources are logged here too, with tier `error`. Price alerts have source `prices`. |
+| `prices_state.json` | made automatically. The price watcher's last full run and which alerts it already sent. |
+| `heartbeat.json` | made automatically, updated about once an hour: last full price run, symbols fetched, symbols failed. |
 
 The very first run only remembers what is already out there. It does not send alerts or log those
 items, so you won't get a flood of old news.
@@ -54,7 +84,12 @@ python3 poll.py              # normal run
 python3 poll.py --dry-run    # fetch and print only; sends nothing, writes nothing
 python3 poll.py --test       # runs the 10 test items through the rules and sends ONE test push
 python3 poll.py --last24h    # prints the last 24 hours of tier 2 matches
+python3 watch_prices.py --dry-run   # fetch all 17 symbols and print the moves; sends and writes nothing
+python3 watch_prices.py --test      # sends ONE fake alert labeled "TEST: price watcher"
 ```
+
+On GitHub, the same modes are in **Actions**, **poll**, **Run workflow**: `dry-run` runs both
+programs in print-only mode, `prices-test` sends only the fake price alert.
 
 The phone push needs the topic name in the `NTFY_TOPIC` setting. On GitHub, that's a repo secret.
 The topic name is never written in this repo.
@@ -85,6 +120,6 @@ next run uses the new list.
   It keeps logging quietly.
 - **Remove it completely:** Settings, scroll to the bottom, **Delete this repository**.
 
-Note that GitHub often starts "every 5 minutes" jobs late, sometimes by 10 to 30 minutes when it's
+Note that GitHub often starts its own scheduled jobs late, sometimes by 10 to 30 minutes when it's
 busy. GitHub also pauses scheduled jobs in a repo that has had no commits for 60 days. If that
 happens, re-enable it in the Actions tab.

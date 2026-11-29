@@ -314,9 +314,9 @@ def record(item, tier, reason, detected):
 
 # ---------- phone push ----------
 
-def push(fetcher, topic, title, sentence, link):
+def push(fetcher, topic, title, sentence, link, sep="\n"):
     safe_title = title.encode("ascii", "ignore").decode()[:80] or "Nidhogg newswire"
-    body = f"{sentence}\n{link}".encode("utf-8")
+    body = (f"{sentence}{sep}{link}" if link else sentence).encode("utf-8")
     headers = {"Title": safe_title}
     if link:
         headers["Click"] = link
@@ -326,7 +326,8 @@ def push(fetcher, topic, title, sentence, link):
 def push_for(item, reason):
     when = to_eastern(item["ts"]).strftime("%H:%M ET")
     headline = item["title"] if len(item["title"]) <= 200 else item["title"][:197] + "..."
-    return f"{reason} ({item['source']})", f"{item['source']} at {when}: {headline.rstrip('.')}.", item["url"]
+    sentence = f"{item['source']} at {when}: {headline.rstrip('.')} - [matched: {reason}]"
+    return f"{reason} ({item['source']})", sentence, item["url"]
 
 
 # ---------- one run ----------
@@ -415,7 +416,7 @@ def run(dry_run):
         print(f"  [tier {tier}] {it['source']} | {reason} | {it['title'][:110]}")
         if tier == 1 and topic:
             try:
-                push(fetcher, topic, *push_for(it, reason))
+                push(fetcher, topic, *push_for(it, reason), sep=" - ")
             except Exception as e:
                 print(f"  push failed: {e}")
 

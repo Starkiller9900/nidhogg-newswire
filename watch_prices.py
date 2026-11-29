@@ -1,0 +1,437 @@
+#!/usr/bin/env python3
+"""nidhogg-newswire price watcher: read public Yahoo chart data for a short list of
+symbols, and push big moves (and kill-line breaks) to the phone through ntfy.sh.
+
+Read-only. No trading, no logins, no accounts. Python standard library only.
+Runs after poll.py in the same GitHub workflow. It never makes the poller fail.
+
+    python watch_prices.py              normal run (the script decides whether it is time)
+    python watch_prices.py --dry-run    fetch all symbols and print the moves; send nothing, write nothing
+    python watch_prices.py --test       send ONE clearly labeled fake alert; write nothing
+
+Kill lines come from the KILL_LINES setting (a GitHub repo secret, JSON such as
+{"ABC": 12.5}). Kill-line numbers are never written to this repo, the logs or the pushes.
+"""
+import argparse
+import json
+import math
+import os
+import random
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+STATE = HERE / "prices_state.json"
+HEARTBEAT = HERE / "heartbeat.json"
+ALERTS = HERE / "alerts.jsonl"
+
+UA = "nidhogg-research"
+TIMEOUT = 20
+CHART = "https://query1.finance.yahoo.com/v8/finance/chart/"
+QUOTE_PAGE = "https://finance.yahoo.com/quote/"
+NTFY_URL = "https://ntfy.sh/"
+
+SYMBOLS = ["SPY", "QQQ", "^VIX", "NVDA", "MU", "DELL", "DE", "ASX", "EME", "NTAP",
+           "USO", "TLT", "BTC-USD", "CAT", "HUBB", "WMB", "CENX"]
+NO_INTRADAY = {"^VIX", "BTC-USD"}    # index and crypto: daily bars only, no premarket/after-hours
+ALWAYS = "BTC-USD"                    # trades around the clock: checked on every workflow run
+THRESHOLDS = {"SPY": 2.0, "QQQ": 3.0, "^VIX": 15.0}
+DEFAULT_THRESHOLD = 8.0
+
+BUSY_EVERY = 600       # weekdays 4:00 AM - 8:00 PM ET: at most once every 10 minutes
+QUIET_EVERY = 3600     # otherwise: at most once an hour
+SLACK = 60             # workflow start times jitter; without this a 5-minute trigger turns 10 min into 15
+HEARTBEAT_EVERY = 3600
+STALE_HOURS = 20       # don't push a move (or an at-risk print) from data older than this
+KEEP_DAYS = 7          # forget dedupe entries older than this
+
+
+# ---------- time (same US Eastern rules as poll.py) ----------
+
+def _nth_sunday_utc(year, month, n):
+    first = datetime(year, month, 1, tzinfo=timezone.utc)
+    return first + timedelta(days=(6 - first.weekday()) % 7 + 7 * (n - 1))
+
+
+def to_eastern(dt):
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    u = dt.astimezone(timezone.utc)
+    dst_start = _nth_sunday_utc(u.year, 3, 2) + timedelta(hours=7)
+    dst_end = _nth_sunday_utc(u.year, 11, 1) + timedelta(hours=6)
+    return u.astimezone(timezone(timedelta(hours=-4 if dst_start <= u < dst_end else -5)))
+
+
+def et(ts):
+    return to_eastern(datetime.fromtimestamp(ts, timezone.utc))
+
+
+def iso_et(dt):
+    return to_eastern(dt).isoformat(timespec="seconds")
+
+
+def now_utc():
+    return datetime.now(timezone.utc)
+
+
+# ---------- fetching ----------
+
+class Blocked(Exception):
+    pass
+
+
+class Yahoo:
+    """One request at a time, honest User-Agent, 2-4 s between requests.
+    On a 429: wait 5 s and retry once. A 403, or a second 429, stops this run's fetching."""
+
+    def __init__(self):
+        self.last = None
+        self.blocked = None
+
+    def _get(self, url):
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            return json.loads(r.read())
+
+    def chart(self, symbol, query):
+        if self.blocked:
+            raise Blocked(f"skipped: Yahoo returned HTTP {self.blocked} earlier this run")
+        if self.last is not None:
+            time.sleep(random.uniform(2, 4))
+        url = CHART + urllib.parse.quote(symbol, safe="") + "?" + query
+        try:
+            for attempt in (1, 2):
+                try:
+                    data = self._get(url)
+                    break
+                except urllib.error.HTTPError as e:
+                    if e.code == 429 and attempt == 1:
+                        print(f"  {symbol}: HTTP 429, waiting 5 s and retrying once")
+                        time.sleep(5)
+                        continue
+                    if e.code in (403, 429):
+                        self.blocked = e.code
+                        raise Blocked(f"HTTP {e.code} from Yahoo; no more Yahoo requests this run") from None
+                    raise RuntimeError(f"HTTP {e.code}") from None
+                except urllib.error.URLError as e:
+                    raise RuntimeError(f"network error: {e.reason}") from None
+        finally:
+            self.last = time.monotonic()
+        result = (data.get("chart") or {}).get("result")
+        if not result:
+            err = (data.get("chart") or {}).get("error")
+            raise RuntimeError(f"no data ({err})" if err else "no data")
+        return result[0]
+
+
+def bars(res):
+    """[(timestamp, close)] with null closes dropped."""
+    ts = res.get("timestamp") or []
+    closes = ((res.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
+    return [(t, c) for t, c in zip(ts, closes) if c is not None]
+
+
+# ---------- moves ----------
+
+def pct(price, ref):
+    return (price / ref - 1) * 100
+
+
+def regular_window(intraday_meta, day):
+    """(start, end) of the regular session on ET date `day`, from Yahoo's own trading
+    periods (handles half days); falls back to 9:30-16:00 ET."""
+    periods = []
+    tp = (intraday_meta or {}).get("tradingPeriods") or {}
+    for group in tp.get("regular") or []:
+        periods.extend(group if isinstance(group, list) else [group])
+    ctp = ((intraday_meta or {}).get("currentTradingPeriod") or {}).get("regular")
+    if ctp:
+        periods.append(ctp)
+    for p in periods:
+        if p.get("start") and et(p["start"]).date() == day:
+            return p["start"], p["end"]
+    off = to_eastern(datetime(day.year, day.month, day.day, 12, tzinfo=timezone.utc)).utcoffset()
+    base = datetime(day.year, day.month, day.day, tzinfo=timezone(off))
+    return (base + timedelta(hours=9, minutes=30)).timestamp(), (base + timedelta(hours=16)).timestamp()
+
+
+def measure(symbol, daily, intraday, now):
+    """Return a dict with:
+    live:  {price, ref, move, label, ts, day}  newest print vs the last regular close before it
+    close: {price, ref, move, ts, day}         last completed regular session vs the one before
+    """
+    out = {"live": None, "close": None}
+    meta = daily.get("meta") or {}
+    d = bars(daily)
+    if not d:
+        raise RuntimeError("no daily closes")
+
+    if symbol == "BTC-USD":
+        # daily bars start at 00:00 UTC; compare the live price with the previous UTC day's close
+        t = meta.get("regularMarketTime") or d[-1][0]
+        price = meta.get("regularMarketPrice") or d[-1][1]
+        day = datetime.fromtimestamp(t, timezone.utc).date()
+        prev = [c for ts, c in d if datetime.fromtimestamp(ts, timezone.utc).date() < day]
+        if prev:
+            out["live"] = {"price": price, "ref": prev[-1], "move": pct(price, prev[-1]),
+                           "label": "since 00:00 UTC", "type": "regular", "ts": t, "day": day.isoformat()}
+        return out
+
+    dated = [(et(ts).date(), ts, c) for ts, c in d]
+
+    if symbol in NO_INTRADAY:   # ^VIX: latest daily value vs the previous close
+        t = meta.get("regularMarketTime") or dated[-1][1]
+        price = meta.get("regularMarketPrice") or dated[-1][2]
+        day = et(t).date()
+        prev = [c for dd, _, c in dated if dd < day]
+        if prev:
+            out["live"] = {"price": price, "ref": prev[-1], "move": pct(price, prev[-1]),
+                           "label": "regular", "type": "regular", "ts": t, "day": day.isoformat()}
+        return out
+
+    imeta = (intraday or {}).get("meta") or {}
+
+    # last completed regular session close vs the one before it
+    done = [(dd, ts, c) for dd, ts, c in dated if regular_window(imeta, dd)[1] <= now.timestamp()]
+    if len(done) >= 2:
+        dd, ts, c = done[-1]
+        ref = done[-2][2]
+        out["close"] = {"price": c, "ref": ref, "move": pct(c, ref), "ts": regular_window(imeta, dd)[1],
+                        "day": dd.isoformat()}
+
+    # newest 5-minute print (pre, regular or post) vs the last regular close before it
+    ib = bars(intraday) if intraday else []
+    if ib:
+        t, price = ib[-1]
+        day = et(t).date()
+        start, end = regular_window(imeta, day)
+        if t < start:
+            label, prev = "premarket", [c for dd, _, c in dated if dd < day]
+        elif t < end:
+            label, prev = "regular", [c for dd, _, c in dated if dd < day]
+        else:
+            label, prev = "after-hours", [c for dd, _, c in dated if dd == day]
+            if not prev and meta.get("regularMarketTime") and et(meta["regularMarketTime"]).date() == day:
+                prev = [meta.get("regularMarketPrice")]
+        if prev and prev[-1]:
+            out["live"] = {"price": price, "ref": prev[-1], "move": pct(price, prev[-1]),
+                           "label": label, "type": label, "ts": t, "day": day.isoformat()}
+    return out
+
+
+# ---------- alert rules ----------
+
+def threshold(symbol):
+    return THRESHOLDS.get(symbol, DEFAULT_THRESHOLD)
+
+
+def move_text(symbol, move, label):
+    s = f"{symbol} {move:+.1f}% {label}"
+    if label in ("premarket", "after-hours"):
+        s += " (thin trading)"
+    return s
+
+
+def find_alerts(symbol, m, kill_line, now):
+    """Return candidate alerts: (dedupe_type, day, steps, text, rule, ts)."""
+    out = []
+    th = threshold(symbol)
+    fresh = lambda x: now.timestamp() - x["ts"] <= STALE_HOURS * 3600
+
+    live, close = m.get("live"), m.get("close")
+    if live and fresh(live):
+        steps = math.floor(abs(live["move"]) / th)
+        if steps >= 1:
+            out.append((live["type"], live["day"], steps, move_text(symbol, live["move"], live["label"]),
+                        f"{symbol} move >= {th:g}%", live["ts"]))
+    if close and fresh(close):
+        steps = math.floor(abs(close["move"]) / th)
+        if steps >= 1:
+            out.append(("regular", close["day"], steps, move_text(symbol, close["move"], "regular close"),
+                        f"{symbol} move >= {th:g}%", close["ts"]))
+    if kill_line is not None:
+        # never put the line itself in the text, the rule name or the log
+        if close and close["price"] < kill_line:
+            out.append(("kill", close["day"], 1, f"KILL LINE HIT: {symbol}",
+                        "kill line: regular close below line", close["ts"]))
+        if live and live["label"] in ("premarket", "after-hours") and fresh(live) and live["price"] < kill_line:
+            out.append(("kill-risk", live["day"], 1, f"watch: kill line at risk: {symbol}",
+                        "kill line: extended-hours print below line", live["ts"]))
+    return out
+
+
+# ---------- files and push ----------
+
+def load_json(path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return default
+
+
+def write_json(path, data):
+    path.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def push(topic, title, body, link=""):
+    headers = {"User-Agent": UA, "Title": title.encode("ascii", "ignore").decode()[:80]}
+    if link:
+        headers["Click"] = link
+    req = urllib.request.Request(NTFY_URL + urllib.parse.quote(topic, safe=""),
+                                 data=body.encode("utf-8"), headers=headers)
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        r.read()
+
+
+def load_kill_lines():
+    raw = os.environ.get("KILL_LINES", "").strip()
+    if not raw:
+        print("KILL_LINES is not set; kill-line checks skipped.")
+        return {}
+    try:
+        d = json.loads(raw)
+        return {str(k).upper(): float(v) for k, v in d.items()}
+    except Exception:
+        print("KILL_LINES is not valid JSON of symbol: number; kill-line checks skipped.")  # never echo it
+        return {}
+
+
+# ---------- one run ----------
+
+def is_busy(now):
+    e = to_eastern(now)
+    return e.weekday() < 5 and 4 <= e.hour < 20
+
+
+def fmt(x):
+    return f"{x:,.2f}" if x is not None else "-"
+
+
+def run(dry_run):
+    now = now_utc()
+    state = load_json(STATE, {"last_run": None, "alerts": {}})
+    state.setdefault("alerts", {})
+    before = json.dumps(state, sort_keys=True)
+
+    every = BUSY_EVERY if is_busy(now) else QUIET_EVERY
+    last = datetime.fromisoformat(state["last_run"]) if state.get("last_run") else None
+    full = dry_run or last is None or (now - last).total_seconds() >= every - SLACK
+    symbols = SYMBOLS if full else [ALWAYS]
+    print(f"price watcher at {iso_et(now)}: "
+          + ("all symbols" if full else f"{ALWAYS} only (full check at most every {every // 60} min)")
+          + (" (dry run)" if dry_run else ""))
+
+    kill = load_kill_lines()
+    yahoo = Yahoo()
+    fetched, failed, results = [], [], {}
+    for sym in symbols:
+        try:
+            daily = yahoo.chart(sym, "range=5d&interval=1d")
+            intraday = None
+            if sym not in NO_INTRADAY:
+                intraday = yahoo.chart(sym, "range=1d&interval=5m&includePrePost=true")
+            results[sym] = measure(sym, daily, intraday, now)
+            fetched.append(sym)
+        except Exception as e:
+            failed.append(sym)
+            print(f"  FAIL  {sym}: {e}")
+
+    # table of moves
+    print(f"  {'symbol':<8} {'last':>11} {'session':<16} {'move':>7} {'vs close':>11}   {'regular close move':<26}")
+    for sym in symbols:
+        m = results.get(sym)
+        if m is None:
+            continue
+        lv, cl = m["live"], m["close"]
+        cl_txt = f"{cl['move']:+.2f}% ({cl['day']})" if cl else "-"
+        if lv:
+            print(f"  {sym:<8} {fmt(lv['price']):>11} {lv['label']:<16} {lv['move']:>+6.2f}% {fmt(lv['ref']):>11}   {cl_txt}")
+        else:
+            print(f"  {sym:<8} {'-':>11} {'-':<16} {'-':>7} {'-':>11}   {cl_txt}")
+
+    # alerts with dedupe: one push per symbol per type per trading day, again only if the move
+    # has grown by another full threshold step
+    to_send = []
+    for sym, m in results.items():
+        for typ, day, steps, text, rule, ts in find_alerts(sym, m, kill.get(sym.upper()), now):
+            key = f"{sym}|{typ}|{day}"
+            if steps > state["alerts"].get(key, {}).get("steps", 0):
+                state["alerts"][key] = {"steps": steps, "day": day}
+                to_send.append((sym, text, rule, ts))
+
+    topic = os.environ.get("NTFY_TOPIC", "").strip()
+    if dry_run:
+        for sym, text, *_ in to_send:
+            print(f"  would push: {text}")
+        print(f"{len(fetched)} fetched, {len(failed)} failed{': ' + ', '.join(failed) if failed else ''}. "
+              f"{len(to_send)} alerts. Nothing sent, nothing written.")
+        return 0
+
+    if to_send and not topic:
+        print("WARNING: NTFY_TOPIC is not set, so price alerts are logged but not pushed.")
+    records = []
+    for sym, text, rule, ts in to_send:
+        print(f"  ALERT {text}")
+        link = QUOTE_PAGE + urllib.parse.quote(sym, safe="")
+        if topic:
+            try:
+                push(topic, "Nidhogg prices", text, link)
+            except Exception as e:
+                print(f"  push failed: {e}")
+        records.append({"item_time": iso_et(datetime.fromtimestamp(ts, timezone.utc)), "detected": iso_et(now),
+                        "tier": 1, "source": "prices", "title": text, "url": link, "match": rule})
+    if records:
+        with ALERTS.open("a", encoding="utf-8") as f:
+            for r in records:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+    cutoff = (to_eastern(now) - timedelta(days=KEEP_DAYS)).date().isoformat()
+    state["alerts"] = {k: v for k, v in state["alerts"].items() if v.get("day", "") >= cutoff}
+    if full:
+        state["last_run"] = iso_et(now)
+    if json.dumps(state, sort_keys=True) != before:
+        write_json(STATE, state)
+
+    if full:
+        hb = load_json(HEARTBEAT, {})
+        hb_last = datetime.fromisoformat(hb["last_price_run"]) if hb.get("last_price_run") else None
+        if hb_last is None or (now - hb_last).total_seconds() >= HEARTBEAT_EVERY - SLACK:
+            write_json(HEARTBEAT, {"last_price_run": iso_et(now), "symbols_fetched": fetched,
+                                   "symbols_failed": failed})
+    print(f"price watcher done: {len(fetched)} fetched, {len(failed)} failed, {len(to_send)} alerts.")
+    return 0
+
+
+def test_mode():
+    topic = os.environ.get("NTFY_TOPIC", "").strip()
+    if not topic:
+        print("NTFY_TOPIC is not set, so no test push was sent.")
+        return 1
+    fake = move_text("SPY", -2.3, "premarket")
+    push(topic, "TEST: price watcher",
+         f"TEST: price watcher. Fake alert, not a real move: {fake}", QUOTE_PAGE + "SPY")
+    print(f"Sent ONE test push (fake alert: {fake}). Nothing written.")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--dry-run", action="store_true", help="fetch all symbols and print; send nothing, write nothing")
+    g.add_argument("--test", action="store_true", help="send ONE clearly labeled fake alert; write nothing")
+    a = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    try:
+        return test_mode() if a.test else run(dry_run=a.dry_run)
+    except Exception as e:  # the price watcher must never break the news poller
+        print(f"price watcher failed: {type(e).__name__}: {e}")
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,19 +1,20 @@
 name: poll
-# Reads public news feeds and sends tier 1 alerts via ntfy. See README.md.
+# Reads public news feeds and sends tier 1 alerts via ntfy, then runs the price watcher. See README.md.
+# cron-job.org starts this workflow every 5 minutes (workflow_dispatch). The cron line below is only a backstop.
 
 on:
   schedule:
-    - cron: "3,13,23,33,43,53 * * * *"   # every 5 minutes; GitHub often starts these late, sometimes 10-30 min
+    - cron: "3,13,23,33,43,53 * * * *"   # backstop: every 10 minutes (at :03, :13, ... :53); GitHub often starts these late, sometimes 10-30 min
   workflow_dispatch:
     inputs:
       mode:
-        description: "normal, test (one test push to your phone), or dry-run (print only)"
+        description: "normal, test (one newswire test push), dry-run (print only, news and prices), prices-test (one fake price-alert push)"
         type: choice
-        options: [normal, test, dry-run]
+        options: [normal, test, dry-run, prices-test]
         default: normal
 
 permissions:
-  contents: write   # only used to commit seen.json and alerts.jsonl back to this repo
+  contents: write   # only used to commit the state files (seen.json, alerts.jsonl, prices_state.json, heartbeat.json)
 
 concurrency:
   group: nidhogg-newswire-poll
@@ -33,21 +34,39 @@ jobs:
           MODE: ${{ inputs.mode || 'normal' }}
         run: |
           case "$MODE" in
-            test)    python3 -I poll.py --test ;;
-            dry-run) python3 -I poll.py --dry-run ;;
-            *)       python3 -I poll.py ;;
+            test)        python3 -I poll.py --test ;;
+            dry-run)     python3 -I poll.py --dry-run ;;
+            prices-test) echo "prices-test: news poll skipped" ;;
+            *)           python3 -I poll.py ;;
           esac
 
-      - name: Save seen.json and alerts.jsonl if they changed
+      # The price watcher must never break the news poller: any failure only logs a line.
+      - name: Watch prices
+        if: ${{ (inputs.mode || 'normal') != 'test' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          KILL_LINES: ${{ secrets.KILL_LINES }}
+          MODE: ${{ inputs.mode || 'normal' }}
+        run: |
+          case "$MODE" in
+            dry-run)     args="--dry-run" ;;
+            prices-test) args="--test" ;;
+            *)           args="" ;;
+          esac
+          python3 -I watch_prices.py $args || echo "price watcher exited with an error; the news poll is not affected"
+
+      - name: Save state files if they changed
         if: ${{ (inputs.mode || 'normal') == 'normal' }}
         run: |
-          for f in seen.json alerts.jsonl; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in seen.json alerts.jsonl prices_state.json heartbeat.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "newswire: update seen.json / alerts.jsonl"
+          git commit -m "newswire: update state files"
           git pull --rebase --quiet
           git push

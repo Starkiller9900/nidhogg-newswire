@@ -10,6 +10,7 @@ Read-only. No trading, no logins, no accounts. Python standard library only.
     python poll.py --last24h    print the last 24 hours of tier 2 hits
 """
 import argparse
+import base64
 import json
 import os
 import re
@@ -141,6 +142,7 @@ def parse_sec(raw):
             "url": link.get("href") if link is not None else "",
             "ts": datetime.fromisoformat(e.findtext(ATOM + "updated")),
             "items": re.findall(r"Item (\d+\.\d+)", summary),
+            "summary": "; ".join(re.findall(r"Item \d+\.\d+:[^\n<]*", summary)),  # display only
         })
     return out
 
@@ -159,6 +161,7 @@ def parse_fr(raw, fr_keywords):
             "title": title, "text": r.get("abstract") or "",
             "url": r.get("html_url") or "",
             "ts": eastern_midnight(r["publication_date"]),  # the API gives a date only
+            "summary": r.get("abstract") or "",  # display only
         })
     return out
 
@@ -175,6 +178,7 @@ def parse_rss(raw, source):
             "source": source, "kind": "news",
             "title": title, "text": desc, "url": link,
             "ts": parsedate_to_datetime(pub) if pub else now_utc(),  # pubDate is GMT
+            "summary": desc,  # display only
         })
     return out
 
@@ -198,6 +202,7 @@ def parse_faa(raw):
                 "id": f"faa:{name}:{arpt}:{reason}", "source": "FAA", "kind": "faa",
                 "title": f"{name}: {arpt.strip()} ({reason})", "text": "",
                 "url": "https://nasstatus.faa.gov/", "ts": ts,
+                "delay_type": name, "fields": {c.tag: (c.text or "").strip() for c in el},  # display only
             })
     return out
 
@@ -212,6 +217,7 @@ def parse_nws(raw):
             "title": title, "text": f"{p.get('event', '')} {p.get('areaDesc', '')}",
             "url": p.get("@id") or f.get("id", ""),
             "ts": datetime.fromisoformat(p["sent"]) if p.get("sent") else now_utc(),
+            "summary": p.get("description") or "",  # display only
         })
     return out
 
@@ -314,20 +320,66 @@ def record(item, tier, reason, detected):
 
 # ---------- phone push ----------
 
+# Push body caps (characters). Longer text is cut at a word boundary and ends with an ellipsis,
+# so a body is at most about 480 characters and never stops mid-word.
+HEADLINE_MAX = 250
+SUMMARY_MAX = 200
+SHORT_SOURCE = {"NYT Business": "NYT", "BBC Business": "BBC"}
+
+
+def clip(text, limit):
+    """Squash whitespace; if too long, cut at the last whole word and add an ellipsis."""
+    text = " ".join((text or "").split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit - 1]
+    if " " in cut:
+        cut = cut[:cut.rfind(" ")]
+    return cut.rstrip(" ,;:-") + "…"
+
+
+def header_text(text):
+    """ntfy reads the title from an HTTP header; non-ASCII titles are sent RFC 2047 encoded."""
+    text = " ".join(text.split())[:120] or "Nidhogg newswire"
+    try:
+        text.encode("ascii")
+        return text
+    except UnicodeEncodeError:
+        return "=?UTF-8?B?" + base64.b64encode(text.encode("utf-8")).decode("ascii") + "?="
+
+
 def push(fetcher, topic, title, sentence, link, sep="\n"):
-    safe_title = title.encode("ascii", "ignore").decode()[:80] or "Nidhogg newswire"
-    body = (f"{sentence}{sep}{link}" if link else sentence).encode("utf-8")
-    headers = {"Title": safe_title}
+    """sep=None: the link is only the tap action, not part of the text."""
+    body = (f"{sentence}{sep}{link}" if link and sep is not None else sentence).encode("utf-8")
+    headers = {"Title": header_text(title)}
     if link:
         headers["Click"] = link
     fetcher.request(NTFY_URL + urllib.parse.quote(topic, safe=""), data=body, headers=headers)
 
 
 def push_for(item, reason):
-    when = to_eastern(item["ts"]).strftime("%H:%M ET")
-    headline = item["title"] if len(item["title"]) <= 200 else item["title"][:197] + "..."
-    sentence = f"{item['source']} at {when}: {headline.rstrip('.')} - [matched: {reason}]"
-    return f"{reason} ({item['source']})", sentence, item["url"]
+    """(title, body, link) for a tier 1 push. The link is the tap action, not part of the body."""
+    if item["kind"] == "faa" and "ground stop" in item.get("delay_type", "").lower():
+        f = item.get("fields", {})
+        lines = [f"Airport: {clip(f.get('ARPT') or '?', 20)}"]
+        if f.get("Reason"):
+            lines.append(f"Reason: {clip(f['Reason'], SUMMARY_MAX)}")
+        end = f.get("End_Time") or f.get("End")
+        if end:
+            lines.append(f"Expected end: {clip(end, 60)}")
+        return "FAA ground stop", "\n".join(lines), item["url"]
+    when = to_eastern(item["ts"])
+    if item["kind"] in ("fr", "presidential"):
+        stamp = f"Published {when:%a %d %b} (date only)"
+    else:
+        stamp = f"Published {when:%a %d %b, %H:%M} ET"
+    lines = [clip(item["title"], HEADLINE_MAX)]
+    summary = clip(item.get("summary", ""), SUMMARY_MAX)
+    if summary and summary.lower() != lines[0].lower():
+        lines.append(summary)
+    lines.append(stamp)
+    title = f"{SHORT_SOURCE.get(item['source'], item['source'])} · matched: {reason}"
+    return title, "\n".join(lines), item["url"]
 
 
 # ---------- one run ----------
@@ -397,6 +449,11 @@ def run(dry_run):
         for it, tier, reason in hits:
             print(f"  [tier {tier}] {it['source']} | {iso_et(it['ts'])} | {reason} | {it['title'][:110]}")
             print(f"           {it['url']}")
+            if tier == 1:
+                t, b, link = push_for(it, reason)
+                print("           push title: " + t)
+                print("           push body:  " + b.replace("\n", "\n                       "))
+                print("           tap opens:  " + link)
         print(f"{len(hits)} new hits (tier 1: {sum(1 for h in hits if h[1] == 1)}). Nothing sent, nothing written.")
         return 0
 
@@ -416,7 +473,7 @@ def run(dry_run):
         print(f"  [tier {tier}] {it['source']} | {reason} | {it['title'][:110]}")
         if tier == 1 and topic:
             try:
-                push(fetcher, topic, *push_for(it, reason), sep=" - ")
+                push(fetcher, topic, *push_for(it, reason), sep=None)
             except Exception as e:
                 print(f"  push failed: {e}")
 

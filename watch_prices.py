@@ -203,7 +203,8 @@ def measure_gauge(symbol, res, now, daily=None):
         label = "overnight (Tokyo)"
     return {"live": {"price": price, "ref": ref, "move": pct(price, ref), "label": label,
                      "type": "overnight", "ts": t, "day": day.isoformat(),
-                     "base_day": base_day.isoformat() if base_day else None, "source": source},
+                     "base_day": base_day.isoformat() if base_day else None, "source": source,
+                     "ref_day": base_day.isoformat() if base_day else None},
             "close": None, "note": note}
 
 
@@ -223,10 +224,12 @@ def measure(symbol, daily, intraday, now):
         t = meta.get("regularMarketTime") or d[-1][0]
         price = meta.get("regularMarketPrice") or d[-1][1]
         day = datetime.fromtimestamp(t, timezone.utc).date()
-        prev = [c for ts, c in d if datetime.fromtimestamp(ts, timezone.utc).date() < day]
+        prev = [(datetime.fromtimestamp(ts, timezone.utc).date(), c) for ts, c in d
+                if datetime.fromtimestamp(ts, timezone.utc).date() < day]
         if prev:
-            out["live"] = {"price": price, "ref": prev[-1], "move": pct(price, prev[-1]),
-                           "label": "since 00:00 UTC", "type": "regular", "ts": t, "day": day.isoformat()}
+            out["live"] = {"price": price, "ref": prev[-1][1], "move": pct(price, prev[-1][1]),
+                           "label": "since 00:00 UTC", "type": "regular", "ts": t, "day": day.isoformat(),
+                           "ref_day": prev[-1][0].isoformat()}
         return out
 
     dated = [(et(ts).date(), ts, c) for ts, c in d]
@@ -235,10 +238,11 @@ def measure(symbol, daily, intraday, now):
         t = meta.get("regularMarketTime") or dated[-1][1]
         price = meta.get("regularMarketPrice") or dated[-1][2]
         day = et(t).date()
-        prev = [c for dd, _, c in dated if dd < day]
+        prev = [(dd, c) for dd, _, c in dated if dd < day]
         if prev:
-            out["live"] = {"price": price, "ref": prev[-1], "move": pct(price, prev[-1]),
-                           "label": "regular", "type": "regular", "ts": t, "day": day.isoformat()}
+            out["live"] = {"price": price, "ref": prev[-1][1], "move": pct(price, prev[-1][1]),
+                           "label": "regular", "type": "regular", "ts": t, "day": day.isoformat(),
+                           "ref_day": prev[-1][0].isoformat()}
         return out
 
     imeta = (intraday or {}).get("meta") or {}
@@ -249,7 +253,7 @@ def measure(symbol, daily, intraday, now):
         dd, ts, c = done[-1]
         ref = done[-2][2]
         out["close"] = {"price": c, "ref": ref, "move": pct(c, ref), "ts": regular_window(imeta, dd)[1],
-                        "day": dd.isoformat()}
+                        "day": dd.isoformat(), "ref_day": done[-2][0].isoformat()}
 
     # newest 5-minute print (pre, regular or post) vs the last regular close before it
     ib = bars(intraday) if intraday else []
@@ -258,16 +262,17 @@ def measure(symbol, daily, intraday, now):
         day = et(t).date()
         start, end = regular_window(imeta, day)
         if t < start:
-            label, prev = "premarket", [c for dd, _, c in dated if dd < day]
+            label, prev = "premarket", [(dd, c) for dd, _, c in dated if dd < day]
         elif t < end:
-            label, prev = "regular", [c for dd, _, c in dated if dd < day]
+            label, prev = "regular", [(dd, c) for dd, _, c in dated if dd < day]
         else:
-            label, prev = "after-hours", [c for dd, _, c in dated if dd == day]
+            label, prev = "after-hours", [(dd, c) for dd, _, c in dated if dd == day]
             if not prev and meta.get("regularMarketTime") and et(meta["regularMarketTime"]).date() == day:
-                prev = [meta.get("regularMarketPrice")]
-        if prev and prev[-1]:
-            out["live"] = {"price": price, "ref": prev[-1], "move": pct(price, prev[-1]),
-                           "label": label, "type": label, "ts": t, "day": day.isoformat()}
+                prev = [(day, meta.get("regularMarketPrice"))]
+        if prev and prev[-1][1]:
+            out["live"] = {"price": price, "ref": prev[-1][1], "move": pct(price, prev[-1][1]),
+                           "label": label, "type": label, "ts": t, "day": day.isoformat(),
+                           "ref_day": prev[-1][0].isoformat()}
     return out
 
 
@@ -284,8 +289,30 @@ def move_text(symbol, move, label):
     return s
 
 
+def day_label(iso_day):
+    return datetime.fromisoformat(iso_day).strftime("%a %d %b")
+
+
+def move_push(symbol, x, th, closing):
+    """(title, body) for a move alert: current price, baseline price and when each was measured.
+    Prices only; a kill line never appears here."""
+    title = f"{symbol} {x['move']:+.1f}% (threshold {th:g}%)"
+    if closing:
+        now_line = f"Close: {fmt(x['price'])} (regular session {day_label(x['day'])})"
+    else:
+        label = x["label"].replace("(", "").replace(")", "")
+        if x["label"] in ("premarket", "after-hours"):
+            label += ", thin trading"
+        now_line = f"Now: {fmt(x['price'])} ({label}), {et(x['ts']).strftime('%a %d %b, %H:%M')} ET"
+    if x.get("ref_day"):
+        base = f"close {day_label(x['ref_day'])}" + (" (UTC day)" if symbol == "BTC-USD" else "")
+    else:
+        base = "Yahoo's prior close"
+    return title, f"{now_line}\nBaseline: {fmt(x['ref'])}, {base}"
+
+
 def find_alerts(symbol, m, kill_line, now):
-    """Return candidate alerts: (dedupe_type, day, steps, text, rule, ts)."""
+    """Return candidate alerts: (dedupe_type, day, steps, text, rule, ts, push_title, push_body)."""
     out = []
     th = threshold(symbol)
     fresh = lambda x: now.timestamp() - x["ts"] <= STALE_HOURS * 3600
@@ -295,20 +322,22 @@ def find_alerts(symbol, m, kill_line, now):
         steps = math.floor(abs(live["move"]) / th)
         if steps >= 1:
             out.append((live["type"], live["day"], steps, move_text(symbol, live["move"], live["label"]),
-                        f"{symbol} move >= {th:g}%", live["ts"]))
+                        f"{symbol} move >= {th:g}%", live["ts"], *move_push(symbol, live, th, False)))
     if close and fresh(close):
         steps = math.floor(abs(close["move"]) / th)
         if steps >= 1:
             out.append(("regular", close["day"], steps, move_text(symbol, close["move"], "regular close"),
-                        f"{symbol} move >= {th:g}%", close["ts"]))
+                        f"{symbol} move >= {th:g}%", close["ts"], *move_push(symbol, close, th, True)))
     if kill_line is not None:
-        # never put the line itself in the text, the rule name or the log
+        # never put the line itself in the text, the rule name, the push or the log
         if close and close["price"] < kill_line:
-            out.append(("kill", close["day"], 1, f"KILL LINE HIT: {symbol}",
-                        "kill line: regular close below line", close["ts"]))
+            text = f"KILL LINE HIT: {symbol}"
+            out.append(("kill", close["day"], 1, text,
+                        "kill line: regular close below line", close["ts"], "Nidhogg prices", text))
         if live and live["label"] in ("premarket", "after-hours") and fresh(live) and live["price"] < kill_line:
-            out.append(("kill-risk", live["day"], 1, f"watch: kill line at risk: {symbol}",
-                        "kill line: extended-hours print below line", live["ts"]))
+            text = f"watch: kill line at risk: {symbol}"
+            out.append(("kill-risk", live["day"], 1, text,
+                        "kill line: extended-hours print below line", live["ts"], "Nidhogg prices", text))
     return out
 
 
@@ -426,7 +455,7 @@ def run(dry_run):
     # has grown by another full threshold step
     to_send = []
     for sym, m in results.items():
-        for typ, day, steps, text, rule, ts in find_alerts(sym, m, kill.get(sym.upper()), now):
+        for typ, day, steps, text, rule, ts, p_title, p_body in find_alerts(sym, m, kill.get(sym.upper()), now):
             key = f"{sym}|{typ}|{day}"
             if steps > state["alerts"].get(key, {}).get("steps", 0):
                 base_day = (m.get("live") or {}).get("base_day")
@@ -437,12 +466,14 @@ def run(dry_run):
                               f"not pushing '{text}'")
                         continue
                 state["alerts"][key] = {"steps": steps, "day": day}
-                to_send.append((sym, text, rule, ts))
+                to_send.append((sym, text, rule, ts, p_title, p_body))
 
     topic = os.environ.get("NTFY_TOPIC", "").strip()
     if dry_run:
-        for sym, text, *_ in to_send:
+        for sym, text, rule, ts, p_title, p_body in to_send:
             print(f"  would push: {text}")
+            print(f"    push title: {p_title}")
+            print("    push body:  " + p_body.replace("\n", "\n                "))
         print(f"{len(fetched)} fetched, {len(failed)} failed{': ' + ', '.join(failed) if failed else ''}. "
               f"{len(to_send)} alerts. Nothing sent, nothing written.")
         return 0
@@ -450,12 +481,12 @@ def run(dry_run):
     if to_send and not topic:
         print("WARNING: NTFY_TOPIC is not set, so price alerts are logged but not pushed.")
     records = []
-    for sym, text, rule, ts in to_send:
+    for sym, text, rule, ts, p_title, p_body in to_send:
         print(f"  ALERT {text}")
         link = QUOTE_PAGE + urllib.parse.quote(sym, safe="")
         if topic:
             try:
-                push(topic, "Nidhogg prices", text, link)
+                push(topic, p_title, p_body, link)
             except Exception as e:
                 print(f"  push failed: {e}")
         records.append({"item_time": iso_et(datetime.fromtimestamp(ts, timezone.utc)), "detected": iso_et(now),
@@ -488,8 +519,12 @@ def test_mode():
         print("NTFY_TOPIC is not set, so no test push was sent.")
         return 1
     fake = move_text("SPY", -2.3, "premarket")
-    push(topic, "TEST: price watcher",
-         f"TEST: price watcher. Fake alert, not a real move: {fake}", QUOTE_PAGE + "SPY")
+    now = now_utc()
+    title, body = move_push("SPY", {"move": -2.3, "price": 97.70, "ref": 100.00, "label": "premarket",
+                                    "ts": now.timestamp(),
+                                    "ref_day": (to_eastern(now) - timedelta(days=1)).date().isoformat()},
+                            threshold("SPY"), False)
+    push(topic, "TEST: " + title, "TEST: fake alert, not a real move.\n" + body, QUOTE_PAGE + "SPY")
     print(f"Sent ONE test push (fake alert: {fake}). Nothing written.")
     return 0
 

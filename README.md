@@ -65,6 +65,30 @@ never written to this repo, the logs or the pushes. A regular close below a line
 Yahoo is asked politely: honest User-Agent, one request at a time, 2 to 4 seconds apart. On HTTP
 429 it waits 5 seconds and retries once; a 403 or a second 429 stops that run's price fetching.
 
+## The chaos scanner (research log, no pushes)
+
+`scan_chaos.py` runs after the price watcher. It never sends anything to the phone and never makes
+the other steps fail. During US market hours (weekdays 9:30 AM to 4:00 PM ET) it reads Yahoo's
+public **Day Gainers**, **Day Losers** and **Most Actives** lists (100 rows each), at most once
+every 30 minutes (with 1 minute of slack). Yahoo's lists only include fairly large companies, so
+this is not every US stock.
+
+It writes a row to `chaos.jsonl` for a US-listed stock priced over $10, with at least 500,000
+shares traded today and a 3-month average of at least 250,000, that is moving **15% or more**,
+or **10% or more on at least 3x its normal volume** (today's volume so far vs the 3-month
+average). One row per stock per day, plus another only if the move grows by 5 more points.
+"Volume vs normal" is unreliable for new listings (under about 3 months of history) and early in the day.
+If the feeds poll.py already reads produced a matching headline in `alerts.jsonl` in the last
+36 hours, the row includes it. No article pages are fetched.
+
+`chaos_heartbeat.json` is rewritten after every scan, and about once an hour while the scanner is
+skipping (outside market hours), so a health check can see it is alive. To switch the scanner off
+without touching code, set the repo variable `CHAOS_SCAN` to `off` (Settings, Secrets and variables,
+Actions, Variables); delete the variable to switch it back on.
+
+These rows are exploratory. They are **not** part of the pre-registered drop-fade test (large-cap
+stocks falling 8%+) and must not be counted toward it.
+
 ## The files
 
 | File | What it is |
@@ -78,6 +102,10 @@ Yahoo is asked politely: honest User-Agent, one request at a time, 2 to 4 second
 | `alerts.jsonl` | made automatically. One line per match: the item's own time, the time we saw it, tier, source, title, link. Failed sources are logged here too, with tier `error`. Price alerts have source `prices`. |
 | `prices_state.json` | made automatically. The price watcher's last full run and which alerts it already sent. |
 | `heartbeat.json` | made automatically, updated about once an hour: last full price run, symbols fetched, symbols failed. |
+| `scan_chaos.py` | the chaos scanner. Runs once and stops. |
+| `chaos.jsonl` | made automatically. One line per big mover found by the chaos scanner. |
+| `chaos_state.json` | made automatically. The chaos scanner's last scan and which stocks it already logged today. |
+| `chaos_heartbeat.json` | made automatically after every chaos scan: time, which lists worked or failed, rows logged. |
 
 The very first run only remembers what is already out there. It does not send alerts or log those
 items, so you won't get a flood of old news.
@@ -91,9 +119,10 @@ python3 poll.py --test       # runs the 10 test items through the rules and send
 python3 poll.py --last24h    # prints the last 24 hours of tier 2 matches
 python3 watch_prices.py --dry-run   # fetch all 20 symbols and print the moves; sends and writes nothing
 python3 watch_prices.py --test      # sends ONE fake alert labeled "TEST: price watcher"
+python3 scan_chaos.py --dry-run     # read the mover lists now and print what it would log; writes nothing
 ```
 
-On GitHub, the same modes are in **Actions**, **poll**, **Run workflow**: `dry-run` runs both
+On GitHub, the same modes are in **Actions**, **poll**, **Run workflow**: `dry-run` runs all three
 programs in print-only mode, `prices-test` sends only the fake price alert.
 
 The phone push needs the topic name in the `NTFY_TOPIC` setting. On GitHub, that's a repo secret.

@@ -14,7 +14,7 @@ on:
         default: normal
 
 permissions:
-  contents: write   # only used to commit the state files (seen.json, alerts.jsonl, prices_state.json, heartbeat.json)
+  contents: write   # only used to commit the state and log files back to this repo
 
 concurrency:
   group: nidhogg-newswire-poll
@@ -57,10 +57,23 @@ jobs:
           esac
           python3 -I watch_prices.py $args || echo "price watcher exited with an error; the news poll is not affected"
 
+      # Research log only (no phone pushes). Must never break the steps above: failures only log a line.
+      # Off switch without a commit: set the repo variable CHAOS_SCAN to "off" (Settings, Secrets and variables, Actions, Variables).
+      - name: Scan for chaos
+        if: ${{ vars.CHAOS_SCAN != 'off' && ((inputs.mode || 'normal') == 'normal' || inputs.mode == 'dry-run') }}
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          MODE: ${{ inputs.mode || 'normal' }}
+        run: |
+          args=""
+          if [ "$MODE" = "dry-run" ]; then args="--dry-run"; fi
+          python3 -I scan_chaos.py $args || echo "chaos scanner exited with an error; the poll and price watcher are not affected"
+
       - name: Save state files if they changed
         if: ${{ (inputs.mode || 'normal') == 'normal' }}
         run: |
-          for f in seen.json alerts.jsonl prices_state.json heartbeat.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in seen.json alerts.jsonl prices_state.json heartbeat.json chaos.jsonl chaos_state.json chaos_heartbeat.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0

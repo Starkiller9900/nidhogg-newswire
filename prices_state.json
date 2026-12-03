@@ -1,5 +1,9 @@
 {
  "alerts": {
+  "BTC-USD|regular|2026-12-03": {
+   "day": "2026-12-03",
+   "steps": 1
+  },
   "MU|regular|2026-11-30": {
    "day": "2026-11-30",
    "steps": 1

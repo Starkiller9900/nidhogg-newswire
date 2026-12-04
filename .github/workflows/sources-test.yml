@@ -1,0 +1,28 @@
+name: sources-test
+# One-off Fafnir source reachability probe. Runs only on push to the sources-test branch. Log only.
+on:
+  push:
+    branches: [sources-test]
+  workflow_dispatch:
+    inputs:
+      yt:
+        description: "comma-separated YouTube channel IDs"
+        default: ""
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe sources
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          YT_CHANNELS: ${{ inputs.yt || '' }}
+        run: python3 -I sources_probe.py --where runner --out results_runner.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results_runner
+          path: results_runner.json
+          retention-days: 7

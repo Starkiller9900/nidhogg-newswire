@@ -96,3 +96,15 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MAKER_REF: ${{ github.event.repository.default_branch || 'main' }}
         run: python3 -I maker/dispatch.py
+
+      # Starts ledger.yml once per :31 slot (00, 04, 08, 12, 16, 20 America/New_York). See LEDGER_COLLECT.md.
+      # Separate from the maker step above. Off unless the repo variable LEDGER_SCHEDULE is "on".
+      # Must never break the poll: failures only log a line.
+      - name: Start ledger run if a slot is due
+        if: ${{ always() && vars.LEDGER_SCHEDULE == 'on' && (inputs.mode || 'normal') == 'normal' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LEDGER_REF: ${{ github.event.repository.default_branch || 'main' }}
+        run: python3 -I ledger_dispatch.py

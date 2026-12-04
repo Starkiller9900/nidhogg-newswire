@@ -1,0 +1,60 @@
+name: ledger
+# News ledger collector: raw rows for the daily Claude ledger run. Log only, no pushes. See LEDGER_COLLECT.md.
+# Started by poll.yml (ledger_dispatch.py) at :31 past 00, 04, 08, 12, 16, 20 America/New_York, only while
+# the repo variable LEDGER_SCHEDULE is "on". No schedule: trigger of its own. Can also be started by hand.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "live (append rows and commit) or dry-run (print only, commit nothing)"
+        type: choice
+        options: [dry-run, live]
+        default: dry-run
+      slot:
+        description: "slot id set by the dispatcher (leave empty when starting by hand)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write   # only used to commit ledger_raw/ back to this repo
+
+concurrency:
+  group: nidhogg-ledger
+  cancel-in-progress: false   # never run two collectors at once
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # branch tip at run time, so a queued run sees the previous run's commit
+
+      - name: Collect ledger rows
+        env:
+          MODE: ${{ inputs.mode }}
+          SLOT: ${{ inputs.slot }}
+        run: |
+          args=""
+          if [ "$MODE" != "live" ]; then args="--dry-run"; fi
+          if [ -n "$SLOT" ]; then args="$args --slot $SLOT"; fi
+          python3 -I collect_ledger.py $args
+
+      - name: Save ledger files if they changed
+        if: ${{ always() && inputs.mode == 'live' }}
+        run: |
+          git add ledger_raw/
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "ledger: append raw rows"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --quiet && git push && exit 0
+            sleep $((i * 5))
+          done
+          echo "push failed after 5 tries"; exit 1

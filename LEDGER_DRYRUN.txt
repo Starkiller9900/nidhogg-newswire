@@ -1,0 +1,228 @@
+LEDGER COLLECTOR TEST: 2 live runs on branch ledger-collector, run locally (Windows, same Python stdlib code),
+writing to a test folder outside the repo (C:\Users\stark\Claude\Code\ledger-test\ledger_raw). Nothing here was committed to ledger_raw/.
+Run 1: 2026-12-04 12:09 ET (first run, 4 h lookback). Run 2: 2026-12-04 12:31 ET (the real 12:31 slot time).
+
+=== run 1 ===
+ledger collector at 2026-12-04T12:09:39-05:00 -> C:\Users\stark\Claude\Code\ledger-test\ledger_raw\2026-12-04.jsonl
+  ok    TAPE: 9 rows
+  ok    BLS calendar: 0 rows
+  ok    BEA calendar: 0 rows
+  ok    Fed press releases: 0 rows
+  ok    FR presidential: 0 rows
+  ok    SEC 8-K: 20 rows
+  ok    BBC Business: 4 rows, 1 already logged
+  ok    NYT Business: 9 rows
+  ok    FAA: 7 rows
+  ok    NWS: 26 rows
+  ok    FR public inspection: 100 rows
+175 rows, file 79,358 bytes
+
+=== run 2 ===
+ledger collector at 2026-12-04T12:31:11-05:00 -> C:\Users\stark\Claude\Code\ledger-test\ledger_raw\2026-12-04.jsonl
+  ok    TAPE: 9 rows
+  ok    BLS calendar: 0 rows
+  ok    BEA calendar: 0 rows
+  ok    Fed press releases: 0 rows
+  ok    FR presidential: 0 rows
+  ok    SEC 8-K: 2 rows, 13 already logged
+  ok    BBC Business: 0 rows, 4 already logged
+  ok    NYT Business: 2 rows, 8 already logged
+  ok    FAA: 1 rows, 6 already logged
+  ok    NWS: 2 rows, 25 already logged
+  ok    FR public inspection: 0 rows, 100 already logged
+16 rows, file 84,767 bytes
+
+=== heartbeat.json after run 2 ===
+{
+ "last_run_et": "2026-12-04T12:31:11-05:00",
+ "last_run_utc": "2026-12-04T17:31:11+00:00",
+ "slot": "2026-12-04T12:31-05:00",
+ "dry_run": false,
+ "file": "2026-12-04.jsonl",
+ "file_bytes": 84767,
+ "rows_written": 16,
+ "sources_ok": 11,
+ "sources_total": 11,
+ "sources": {
+  "TAPE": {
+   "status": "OK",
+   "rows": 9,
+   "already_logged": 0,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "BLS calendar": {
+   "status": "OK",
+   "rows": 0,
+   "already_logged": 0,
+   "window_since_et": "2026-12-04T08:31:11-05:00",
+   "events_in_calendar": 313,
+   "calendar_last_event_et": "2026-12-30T10:00:00-05:00"
+  },
+  "BEA calendar": {
+   "status": "OK",
+   "rows": 0,
+   "already_logged": 0,
+   "window_since_et": "2026-12-04T08:31:11-05:00",
+   "events_in_calendar": 169,
+   "calendar_last_event_et": "2027-12-22T08:30:00-05:00"
+  },
+  "Fed press releases": {
+   "status": "OK",
+   "rows": 0,
+   "already_logged": 0,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "FR presidential": {
+   "status": "OK",
+   "rows": 0,
+   "already_logged": 0,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "SEC 8-K": {
+   "status": "OK",
+   "rows": 2,
+   "already_logged": 13,
+   "window_since_et": "2026-12-04T08:31:11-05:00",
+   "pages": 1,
+   "ticker_map": "OK"
+  },
+  "BBC Business": {
+   "status": "OK",
+   "rows": 0,
+   "already_logged": 4,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "NYT Business": {
+   "status": "OK",
+   "rows": 2,
+   "already_logged": 8,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "FAA": {
+   "status": "OK",
+   "rows": 1,
+   "already_logged": 6,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "NWS": {
+   "status": "OK",
+   "rows": 2,
+   "already_logged": 25,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "FR public inspection": {
+   "status": "OK",
+   "rows": 0,
+   "already_logged": 100,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  }
+ }
+}
+
+=== day file after both runs ===
+ledger_raw/2026-12-04.jsonl: 191 rows, 84767 bytes
+Only non-TAPE row logged twice: the FAA ATL ground stop, because its end time was extended (12:30 -> 1:45 pm EST).
+
+=== digest-2026-12-04.md built from run 2's raw file (collect_ledger.py --digest-only 2026-12-04) ===
+# Ledger digest 2026-12-04
+Built 2026-12-04T12:51:23-05:00 from 191 raw rows in 2026-12-04.jsonl (the raw file has every row with its url and extra fields). Times are ET.
+
+## 1. TAPE (last sample, % vs previous close; high/low of today's samples)
+- SPY 730.37 -1.19% at 12:31 (day high -1.06%, low -1.19%, n=2)
+- QQQ 657.20 -2.23% at 12:31 (day high -2.06%, low -2.23%, n=2)
+- ^VIX 20.07 +8.72% at 12:16 (day high +9.21%, low +8.72%, n=2)
+- NVDA 138.66 -7.91% at 12:31 (day high -7.91%, low -7.99%, n=2)
+- MU 726.21 -4.58% at 12:31 (day high -4.28%, low -4.58%, n=2)
+- DELL 363.86 -3.27% at 12:31 (day high -3.27%, low -3.40%, n=2)
+- USO 138.03 -1.53% at 12:26 (day high -1.53%, low -1.68%, n=2)
+- TLT 80.62 +0.94% at 12:31 (day high +0.96%, low +0.94%, n=2)
+- BTC-USD 50,472.55 -4.34% at 12:31 (day high -4.15%, low -4.34%, n=2)
+
+## 2. SHOCK
+- 12-03 08:37 NWS Severe Storm Warning: Adak to Kiska Bering Side
+- 12-03 08:37 NWS Severe Storm Warning: Kiska to Attu Pacific Side
+- 12-03 08:37 NWS Severe Storm Warning: Kiska to Attu Bering Side
+- 12-03 08:37 NWS Severe Storm Warning: Adak to Kiska Pacific Side
+- 12-03 15:51 NWS Severe Flood Warning: Inyo, CA; San Bernardino, CA
+- 12-03 16:59 NWS Severe Storm Warning: Adak to Kiska Bering Side
+- 12-03 16:59 NWS Severe Storm Warning: Kiska to Attu Pacific Side
+- 12-03 16:59 NWS Severe Storm Warning: Kiska to Attu Bering Side
+- 12-03 16:59 NWS Severe Storm Warning: Adak to Kiska Pacific Side
+- 12-03 18:42 NWS Severe Flood Warning: Maricopa, AZ
+- 12-03 19:48 NWS Severe Heavy Freezing Spray Warning: Cape Thompson to Cape Beaufort out to 15 NM
+- 12-03 19:48 NWS Severe Heavy Freezing Spray Warning: Cape Thompson to Cape Beaufort from 15 to 85 NM
+- 00:10 NWS Severe Winter Storm Watch: Central and East Adams and Arapahoe Counties; North and Northeast Elb…
+- 03:28 NWS Severe Winter Storm Watch: North Snowy Range Foothills; Laramie Valley
+- 03:28 NWS Severe Winter Storm Warning: North Laramie Range; Central Laramie Range and Southwest Platte Count…
+- 03:28 NWS Severe Winter Storm Warning: Ferris/Seminoe/Shirley Mountains; Shirley Basin
+- 07:45 NWS Severe Heavy Freezing Spray Warning: Cape Thompson to Cape Beaufort from 15 to 85 NM
+- 07:45 NWS Severe Heavy Freezing Spray Warning: Cape Thompson to Cape Beaufort out to 15 NM
+- 07:46 NWS Severe Heavy Freezing Spray Warning: Cape Krusenstern to Cape Thompson out to 15 NM
+- 07:46 NWS Severe Heavy Freezing Spray Warning: Wales to Cape Thompson greater than 15 NM
+- 08:30 NWS Severe Storm Warning: Kiska to Attu Pacific Side
+- 08:30 NWS Severe Storm Warning: Adak to Kiska Bering Side
+- 08:30 NWS Severe Storm Warning: Kiska to Attu Bering Side
+- 08:30 NWS Severe Storm Warning: Adak to Kiska Pacific Side
+- 09:28 NWS Severe Flood Warning: Harrison, MS
+- 09:32 NWS Severe Flood Watch: Stewart; Montgomery; Robertson; Sumner; Macon; Clay; Pickett; Houston…
+- 12:09 FAA Ground Stop Programs: ATL (thunderstorms) until 12:30 pm EST
+- 12:09 FAA Airport Closures: SNA (!SNA 12/004 SNA AD AP CLSD DLY 0730-1415 2612030730-2612051415) until Dec 05 at 14:15 UTC.
+- 12:09 FAA Airport Closures: LAX (!LAX 05/277 LAX AD AP CLSD TO NON SKED TRANSIENT GA ACFT EXC 24HR … until May 28 at 16:00 UTC.
+- 12:09 FAA Airport Closures: HNL (!HNL 11/427 HNL AD AP CLSD TO V-22 VTOL 2611261248-2712291800) until Dec 29 at 18:00 UTC.
+- 12:09 FAA Airport Closures: SAN (!SAN 10/004 SAN AD AP CLSD TO NON SKED TRANSIENT GA ACFT EXC PPR 6… until Jan 01 at 08:00 UTC.
+- 12:09 FAA Airport Closures: LAS (!LAS 10/160 LAS AD AP CLSD TO NON SKED TRANSIENT GA ACFT EXC 24HR … until Jan 27 at 23:00 UTC.
+- 12:09 FAA Airport Closures: HNL (!HNL 11/428 HNL AD AP CLSD TO F-35 VTOL 2611261248-2712291800) until Dec 29 at 18:00 UTC.
+- 12:18 NWS Severe Winter Storm Watch: Yuma County; Kit Carson County; Cheyenne County; Cheyenne; Sherman; W…
+- 12:24 NWS Severe Flash Flood Warning: Clayton, GA; Cobb, GA; DeKalb, GA; Douglas, GA; Fulton, GA; Gwinnett,…
+- 12:31 FAA Ground Stop Programs: ATL (thunderstorms) until 1:45 pm EST
+
+## 3. FILING (8-K)
+- 08:09 VBIO Valion Bio, Inc.: 8-K 2.05, 8.01, 9.01
+- 08:14 CXDO Crexendo, Inc.: 8-K 5.02, 5.07, 9.01
+- 08:15 APD Air Products & Chemicals, Inc.: 8-K 5.02, 9.01
+- 08:17 ACHR Archer Aviation Inc.: 8-K 2.05
+- 08:30 SSII SS Innovations International, Inc.: 8-K 5.02, 9.01
+- 08:59 VIP Vulcan Infrastructure & Power Inc.: 8-K 1.01, 1.02, 9.01
+- 08:59 MTRN MATERION Corp: 8-K 5.02
+- 09:00 PECE Peace Acquisition Corp.: 8-K 1.01, 7.01, 9.01
+- 09:15 ISTR Investar Holding Corp: 8-K 5.02, 7.01, 9.01
+- 09:19 FISN DEEP FISSION, INC.: 8-K 8.01
+- 09:28 BSBK Bogota Financial Corp.: 8-K 8.01, 9.01
+- 10:59 SBR SABINE ROYALTY TRUST: 8-K 2.02, 9.01
+- 10:59 TWFG TWFG, Inc.: 8-K 5.02, 7.01, 9.01
+(9 of 22 8-Ks left out: no watch-list company and no key item 1.01, 1.02, 2.02, 2.05, 5.02, 8.01)
+
+## 4. POLICY
+- no presidential documents published today
+- PUBLIC INSPECTION 08:45 Bureau of Political-Military Affairs, Directorate of Defense Trade Controls: Notifications to the Congress of Proposed Commercial Export Licenses (State Department)
+- PUBLIC INSPECTION 08:45 Denial of Export Privileges: Nordwind Airlines (Industry and Security Bureau)
+(98 of 100 public-inspection documents left out: no key word in the title)
+
+## 5. DATA
+- none
+
+## 6. NEWS
+- 08:26 BBC: Wall Street to launch all-night share trading
+- 08:28 NYT: California Judge Likely to Rule Against Tesla in Racism Case
+- 08:55 NYT: Despite Lackluster Job Gains, Fed Remains Focused on Inflation
+- 09:00 NYT: You’re About to Make Your Last Mortgage Payment. Now What?
+- 09:17 NYT: Here’s the latest.
+- 09:50 NYT: Should You Buy Nvidia Shares? Other Stocks Offer a More Stable Return.
+- 09:59 BBC: Surprise 6,000 fall in US jobs in November ahead of Fed rate decision
+- 10:08 NYT: The Public Interrogation of Jensen Huang
+- 10:31 BBC: How much ££ on a Secret Santa present?
+- 11:22 NYT: How a Falling Unemployment Rate Squares With a Drop in Hiring
+- 11:46 NYT: Silicon Valley’s spying problem goes beyond Nvidia.
+- 11:51 NYT: Stock Market Today: Stocks Drop on Weak Jobs Data and Tech Sector Worries
+- 12:01 BBC: Nvidia shares tumble and US markets slide on ongoing AI concerns
+- 12:15 NYT: Scams, Lawsuits and Data Centers: The Man Married to Alice Huang
+- 12:26 NYT: How Trump and Kennedy Have Overruled F.D.A. Scientists on Product Safety
+
+## 7. Left out of this digest (all of it is still in the raw file)
+- TAPE: 9 earlier samples summarized as high/low
+- FILING: 9 of 22 8-Ks left out
+- FR public inspection: 98 of 100 titles without a key word
+- NEWS: 0 duplicate titles
+- Raw rows dropped by the 300 KB cap today (public inspection only): 0
+
+Size-cap test (24 h lookback, cap set ~40 KB above the file): FR public inspection 101 DROPPED, counted in heartbeat rows_dropped_for_size {this_run: 101, today: 101}; SEC 8-K 188, NEWS 44, SHOCK 34, TAPE 9, presidential 2 all written. Digest from that fuller load: 14,603 bytes.

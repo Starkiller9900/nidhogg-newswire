@@ -1,0 +1,99 @@
+MAKER DRY RUN against maker_log_seed.jsonl (128 orders, M0001-M0128). Nothing was written; log sha256 unchanged after the run.
+Command: python3 -I maker/run.py --dry-run --tally   (run locally on branch maker-port, 2026-12-03 22:53 ET, took 281 s)
+
+series scanned 502 open markets 1829
+candidates in window 184 new NO+control orders 0
+NEW
+UPD
+{"id":"M0040","tkr":"KXEARNINGSMENTIONDOCUSIGN-26DEC03-AGEN","ev":"KXEARNINGSMENTIONDOCUSIGN-26DEC03","arm":"NO","tpost":1795440694,"p":44.0,"qa":100.0,"bidtop":44.0,"asktop":52.0,"st":"X","tfill":null,"res":"yes","pnl0":null,"pnl1":null,"ww":0}
+{"id":"M0041","tkr":"KXEARNINGSMENTIONDOCUSIGN-26DEC03-IRIS","ev":"KXEARNINGSMENTIONDOCUSIGN-26DEC03","arm":"NO","tpost":1795440696,"p":62.0,"qa":100.0,"bidtop":62.0,"asktop":70.0,"st":"S","tfill":1795807893,"res":"yes","pnl0":-0.62,"pnl1":-0.63}
+{"id":"M0042","tkr":"KXEARNINGSMENTIONDOCUSIGN-26DEC03-IRIS","ev":"KXEARNINGSMENTIONDOCUSIGN-26DEC03","arm":"YES","tpost":1795440696,"p":30.0,"qa":30.0,"bidtop":30.0,"asktop":38.0,"st":"S","tfill":1796099638,"res":"yes","pnl0":0.7,"pnl1":0.69}
+{"id":"M0047","tkr":"KXEARNINGSMENTIONDOCUSIGN-26DEC03-MCP","ev":"KXEARNINGSMENTIONDOCUSIGN-26DEC03","arm":"NO","tpost":1795498006,"p":34.0,"qa":101.0,"bidtop":34.0,"asktop":43.0,"st":"S","tfill":1795641238,"res":"yes","pnl0":-0.34,"pnl1":-0.35}
+{"id":"M0052","tkr":"KXEARNINGSMENTIONPATH-26DEC03-AUTO","ev":"KXEARNINGSMENTIONPATH-26DEC03","arm":"NO","tpost":1795498016,"p":40.0,"qa":117.0,"bidtop":40.0,"asktop":48.0,"st":"S","tfill":1796135800,"res":"no","pnl0":0.6,"pnl1":0.59}
+{"id":"M0053","tkr":"KXEARNINGSMENTIONPATH-26DEC03-CART","ev":"KXEARNINGSMENTIONPATH-26DEC03","arm":"NO","tpost":1795498017,"p":33.0,"qa":21.0,"bidtop":33.0,"asktop":38.0,"st":"S","tfill":1795643283,"res":"yes","pnl0":-0.33,"pnl1":-0.34}
+{"id":"M0054","tkr":"KXEARNINGSMENTIONPATH-26DEC03-CART","ev":"KXEARNINGSMENTIONPATH-26DEC03","arm":"YES","tpost":1795498017,"p":62.0,"qa":115.0,"bidtop":62.0,"asktop":67.0,"st":"S","tfill":1795805891,"res":"yes","pnl0":0.38,"pnl1":0.37}
+{"id":"M0055","tkr":"KXEARNINGSMENTIONPATH-26DEC03-CLAU","ev":"KXEARNINGSMENTIONPATH-26DEC03","arm":"NO","tpost":1795498018,"p":33.0,"qa":1.0,"bidtop":33.0,"asktop":41.0,"st":"S","tfill":1795643821,"res":"no","pnl0":0.67,"pnl1":0.66}
+{"id":"M0060","tkr":"KXEARNINGSMENTIONULTA-26DEC03-BATH","ev":"KXEARNINGSMENTIONULTA-26DEC03","arm":"NO","tpost":1795498021,"p":33.0,"qa":15.33,"bidtop":33.0,"asktop":41.0,"st":"S","tfill":1795628932,"res":"yes","pnl0":-0.33,"pnl1":-0.34}
+{"id":"M0061","tkr":"KXEARNINGSMENTIONULTA-26DEC03-HEAD","ev":"KXEARNINGSMENTIONULTA-26DEC03","arm":"NO","tpost":1795498022,"p":38.0,"qa":20.0,"bidtop":38.0,"asktop":46.0,"st":"S","tfill":1795738020,"res":"no","pnl0":0.62,"pnl1":0.61}
+{"id":"M0062","tkr":"KXEARNINGSMENTIONULTA-26DEC03-HEAD","ev":"KXEARNINGSMENTIONULTA-26DEC03","arm":"YES","tpost":1795498022,"p":54.0,"qa":100.0,"bidtop":54.0,"asktop":62.0,"st":"S","tfill":1796014212,"res":"no","pnl0":-0.54,"pnl1":-0.55}
+{"id":"M0063","tkr":"KXEARNINGSMENTIONULTA-26DEC03-KBEA","ev":"KXEARNINGSMENTIONULTA-26DEC03","arm":"NO","tpost":1795498024,"p":33.0,"qa":93.73,"bidtop":33.0,"asktop":42.0,"st":"S","tfill":1795562341,"res":"no","pnl0":0.67,"pnl1":0.66}
+{"id":"M0072","tkr":"KXJENSENMENTION-26DEC03-BLAC","ev":"KXJENSENMENTION-26DEC03","arm":"NO","tpost":1795577518,"p":39.0,"qa":5.12,"bidtop":39.0,"asktop":40.0,"st":"S","tfill":1796312473,"res":"yes","pnl0":-0.39,"pnl1":-0.4}
+{"id":"M0073","tkr":"KXJENSENMENTION-26DEC03-CUDA","ev":"KXJENSENMENTION-26DEC03","arm":"NO","tpost":1795577519,"p":63.0,"qa":44.0,"bidtop":63.0,"asktop":69.0,"st":"S","tfill":1795640727,"res":"no","pnl0":0.37,"pnl1":0.36}
+{"id":"M0074","tkr":"KXJENSENMENTION-26DEC03-DATA","ev":"KXJENSENMENTION-26DEC03","arm":"NO","tpost":1795577520,"p":34.0,"qa":48.14,"bidtop":34.0,"asktop":38.0,"st":"S","tfill":1795606052,"res":"yes","pnl0":-0.34,"pnl1":-0.35}
+{"id":"M0075","tkr":"KXJENSENMENTION-26DEC03-DATA","ev":"KXJENSENMENTION-26DEC03","arm":"YES","tpost":1795577520,"p":62.0,"qa":5.0,"bidtop":62.0,"asktop":66.0,"st":"S","tfill":1795930836,"res":"yes","pnl0":0.38,"pnl1":0.37}
+{"id":"M0079","tkr":"KXEARNINGSMENTIONAVAV-26DEC08-ORBI","ev":"KXEARNINGSMENTIONAVAV-26DEC08","arm":"NO","tpost":1795850878,"p":58.0,"qa":101.0,"bidtop":58.0,"asktop":66.0,"st":"F","tfill":1796343869,"res":null,"pnl0":null,"pnl1":null}
+{"id":"M0090","tkr":"KXEARNINGSMENTIONTOL-26DEC08-BUYD","ev":"KXEARNINGSMENTIONTOL-26DEC08","arm":"NO","tpost":1795850891,"p":51.0,"qa":101.0,"bidtop":51.0,"asktop":60.0,"st":"F","tfill":1796355186,"res":null,"pnl0":null,"pnl1":null}
+{"id":"M0107","tkr":"KXEARNINGSMENTIONCIEN-26DEC10-PLUG","ev":"KXEARNINGSMENTIONCIEN-26DEC10","arm":"NO","tpost":1796023749,"p":49.0,"qa":101.0,"bidtop":49.0,"asktop":57.0,"st":"F","tfill":1796350134,"res":null,"pnl0":null,"pnl1":null}
+{"id":"M0113","tkr":"KXEARNINGSMENTIONCOST-26DEC10-GLP1","ev":"KXEARNINGSMENTIONCOST-26DEC10","arm":"YES","tpost":1796023756,"p":61.0,"qa":4.0,"bidtop":61.0,"asktop":67.0,"st":"F","tfill":1796330957,"res":null,"pnl0":null,"pnl1":null}
+{"id":"M0119","tkr":"KXEARNINGSMENTIONORCL-26DEC10-AUTO","ev":"KXEARNINGSMENTIONORCL-26DEC10","arm":"NO","tpost":1796023760,"p":42.0,"qa":101.0,"bidtop":42.0,"asktop":51.0,"st":"F","tfill":1796344836,"res":null,"pnl0":null,"pnl1":null}
+{"id":"M0120","tkr":"KXEARNINGSMENTIONORCL-26DEC10-BACK","ev":"KXEARNINGSMENTIONORCL-26DEC10","arm":"NO","tpost":1796023761,"p":61.0,"qa":91.0,"bidtop":61.0,"asktop":69.0,"st":"F","tfill":1796353555,"res":null,"pnl0":null,"pnl1":null}
+{"id":"M0121","tkr":"KXEARNINGSMENTIONORCL-26DEC10-BACK","ev":"KXEARNINGSMENTIONORCL-26DEC10","arm":"YES","tpost":1796023761,"p":31.0,"qa":7.0,"bidtop":31.0,"asktop":39.0,"st":"F","tfill":1796337482,"res":null,"pnl0":null,"pnl1":null}
+{"id":"M0128","tkr":"KXEARNINGSMENTIONAVGO-26DEC09-OPTI","ev":"KXEARNINGSMENTIONAVGO-26DEC09","arm":"NO","tpost":1796210876,"p":63.0,"qa":100.0,"bidtop":63.0,"asktop":72.0,"st":"F","tfill":1796332637,"res":null,"pnl0":null,"pnl1":null}
+TALLY: orders 128, filled 108, settled 76, NO-arm filled-and-settled 60, cost 26.8800, profit0 7.1200, profit1 6.5200
+
+=== tally.txt (dry run, not written) ===
+Maker paper test tally, 2026-12-03 22:57 EST. Descriptive counts only, no verdict.
+
+TALLY: orders 128, filled 108, settled 76, NO-arm filled-and-settled 60, cost 26.8800, profit0 7.1200, profit1 6.5200
+
+NO arm:
+  fill rate, all posted:            86/99 (86.9%)
+  fill rate, closed orders (S/S+X): 60/63 (95.2%)
+  median wait to fill:              34.4 h (n=86)
+  win rate of filled+settled:       34/60 (56.7%)
+  unfilled, would have won:         0 of 3 closed unfilled
+
+YES control:
+  fill rate, all posted:            22/29 (75.9%)
+  fill rate, closed orders (S/S+X): 16/18 (88.9%)
+  median wait to fill:              77.2 h (n=22)
+  win rate of filled+settled:       10/16 (62.5%)
+  unfilled, would have won:         0 of 2 closed unfilled
+
+NO arm by series (filled and settled):
+  earnings calls (EARNINGSMENTION): posted 90, settled fills 54, wins 30/54 (55.6%), cost 24.0500, profit0 5.9500, profit1 5.4100
+  other: posted 9, settled fills 6, wins 4/6 (66.7%), cost 2.8300, profit0 1.1700, profit1 1.1100
+
+Distinct events with a NO order:            35
+Distinct events with a settled NO fill:     23
+Days since 22 Nov 2026 (ET):                11
+Check progress: settled NO fills 60/150, events 23/100, days 11/14
+
+=== heartbeat.json (dry run, not written) ===
+{
+ "last_run_utc": "2026-12-04T03:53:12+00:00",
+ "last_run_et": "2026-12-03T22:53:12-05:00",
+ "slot": "manual",
+ "dry_run": true,
+ "maker_py_sha256": "739576346e3b1d630259d751d63aa819bac79bf75ffe48c0fcd60caeddc6cdea",
+ "orders_loaded": 128,
+ "maker_exit_code": 0,
+ "http_403": {
+  "count": 0,
+  "lines": []
+ },
+ "http_errors": {
+  "count": 0,
+  "lines": []
+ },
+ "exceptions": {
+  "count": 0,
+  "lines": []
+ },
+ "ok": true,
+ "new_orders": 0,
+ "new_orders_no": 0,
+ "new_orders_yes_control": 0,
+ "updated_orders": 24,
+ "new_fills": 8,
+ "newly_settled_filled": 15,
+ "newly_closed_unfilled": 1,
+ "newly_settled": 16,
+ "script_summary": [
+  "series scanned 502 open markets 1829",
+  "candidates in window 184 new NO+control orders 0"
+ ],
+ "tally_line": "TALLY: orders 128, filled 108, settled 76, NO-arm filled-and-settled 60, cost 26.8800, profit0 7.1200, profit1 6.5200",
+ "orders_after": 128,
+ "milestone": "not reached"
+}

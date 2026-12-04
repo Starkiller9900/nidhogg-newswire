@@ -1,6 +1,6 @@
 {
- "last_check": "2026-12-04T11:32:21-05:00",
- "last_scan": "2026-12-04T11:32:21-05:00",
+ "last_check": "2026-12-04T12:02:24-05:00",
+ "last_scan": "2026-12-04T12:02:24-05:00",
  "lists_failed": {},
  "lists_ok": [
   "day_gainers",
@@ -10,6 +10,6 @@
  "market_state": [
   "REGULAR"
  ],
- "rows_logged": 1,
+ "rows_logged": 0,
  "status": "scanned"
 }

@@ -3,12 +3,14 @@
 
 See LEDGER_COLLECT.md. Rows go to ledger_raw/YYYY-MM-DD.jsonl (ET date of the run) with exactly the fields
 type, time_et, source, title, url, extra. ledger_raw/heartbeat.json has per-source status and row counts.
+Every run also rebuilds ledger_raw/digest-YYYY-MM-DD.md, a compact summary of the day for the daily Claude run.
 A failed source never stops the others; a 403/429 is recorded, never worked around.
 
     python3 -I collect_ledger.py                 append rows, update state and heartbeat
     python3 -I collect_ledger.py --dry-run       fetch and print; write nothing
     python3 -I collect_ledger.py --out DIR       write to DIR instead of ledger_raw/ (testing)
     python3 -I collect_ledger.py --slot SLOT     scheduled slot id; a slot already in the heartbeat is skipped
+    python3 -I collect_ledger.py --digest-only YYYY-MM-DD   rebuild that day's digest from its raw file; fetch nothing
 """
 import argparse
 import json
@@ -30,6 +32,15 @@ CONTACT_UA = "nidhogg-research belmontnexussystems@gmail.com"   # sec.gov and bl
 TITLE_MAX = 200
 EXTRA_TEXT_MAX = 200
 MAX_DAY_BYTES = 300_000
+DROPPABLE = {"FR public inspection"}   # the only rows the size cap may drop
+DIGEST_TARGET = 15_000
+DIGEST_FILINGS_MAX = 40
+# Digest filing watch list: tickers, plus name patterns for filings that come without a ticker.
+WATCH_TICKERS = {"DELL", "DE", "NVDA", "MU", "ASX", "EME", "NTAP", "ADI", "CAT", "HUBB", "WMB", "CENX"}
+WATCH_NAMES = re.compile(r"\b(dell|deere|nvidia|micron|ase technology|emcor|netapp|analog devices|caterpillar|"
+                         r"hubbell|williams companies|century aluminum)\b", re.I)
+KEY_ITEMS = {"1.01", "1.02", "2.02", "2.05", "5.02", "8.01"}
+PI_WORDS = re.compile(r"\b(tariffs?|exports?|sanctions?|critical minerals?|semiconductors?|energy|trade)\b", re.I)
 MIN_LOOKBACK = timedelta(hours=4)
 MAX_LOOKBACK = timedelta(hours=24)
 OVERLAP = timedelta(minutes=30)
@@ -281,6 +292,147 @@ def nws(f, since, now):
     return out, {}
 
 
+# ---------- digest ----------
+
+def read_rows(path):
+    try:
+        return [json.loads(ln) for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    except FileNotFoundError:
+        return []
+
+
+def hhmm(t, day=None):
+    """HH:MM, with the date in front when the time is not on `day`."""
+    if not t:
+        return "--:--"
+    return t[11:16] if day is None or t[:10] == day else f"{t[5:10]} {t[11:16]}"
+
+
+def by_time(rows):
+    return sorted(rows, key=lambda r: r["time_et"] or "")
+
+
+def build_digest(rows, day, dropped_today, built_at):
+    """Compact markdown summary of one day's raw rows. Never changes the raw file."""
+    by = {}
+    for r in rows:
+        by.setdefault(r["type"], []).append(r)
+    left = {}   # what the digest leaves out, per source (shown in the footer)
+    out = [f"# Ledger digest {day}", f"Built {built_at} from {len(rows)} raw rows in {day}.jsonl "
+           "(the raw file has every row with its url and extra fields). Times are ET.", ""]
+
+    # 1. TAPE: latest sample per symbol, plus the high and low of the day's sampled moves.
+    out.append("## 1. TAPE (last sample, % vs previous close; high/low of today's samples)")
+    samples = {}
+    for r in by_time(by.get("TAPE", [])):
+        samples.setdefault(r["extra"]["symbol"], []).append(r)
+    for sym in TAPE:
+        s = samples.get(sym)
+        if not s:
+            out.append(f"- {sym}: no sample today")
+            continue
+        last = s[-1]["extra"]
+        moves = [x["extra"]["pct_change"] for x in s]
+        out.append(f"- {sym} {last['price']:,.2f} {last['pct_change']:+.2f}% at {hhmm(s[-1]['time_et'], day)} "
+                   f"(day high {max(moves):+.2f}%, low {min(moves):+.2f}%, n={len(s)})")
+    if by.get("TAPE"):
+        left["TAPE"] = f"{len(by['TAPE']) - len(samples)} earlier samples summarized as high/low"
+    out.append("")
+
+    # 2. SHOCK: every FAA and NWS row.
+    out.append("## 2. SHOCK")
+    shock = by_time(by.get("SHOCK", []))
+    for r in shock:
+        if r["source"] == "FAA":
+            f = r["extra"].get("fields", {})
+            end = f.get("End_Time") or f.get("Reopen") or ""
+            out.append(f"- {hhmm(r['time_et'], day)} FAA {clip(r['title'], 90)}" + (f" until {end}" if end else ""))
+        else:
+            e = r["extra"]
+            out.append(f"- {hhmm(r['time_et'], day)} NWS {e.get('severity')} {e.get('event')}: {clip(e.get('area'), 70)}")
+    if not shock:
+        out.append("- none")
+    out.append("")
+
+    # 3. FILING: watch-list companies, then key items from companies with a ticker; at most 40 lines.
+    out.append("## 3. FILING (8-K)")
+    filings = by_time(by.get("FILING", []))
+    watch, keyed = [], []
+    for r in filings:
+        e = r["extra"]
+        if (e.get("ticker") or "").upper() in WATCH_TICKERS or WATCH_NAMES.search(e.get("company") or ""):
+            watch.append(r)
+        elif e.get("ticker") and KEY_ITEMS & set(e.get("items") or []):
+            keyed.append(r)
+    shown = (watch + keyed)[:DIGEST_FILINGS_MAX]
+    for r in shown:
+        e = r["extra"]
+        tag = "WATCH " if r in watch else ""
+        out.append(f"- {hhmm(r['time_et'], day)} {tag}{e.get('ticker') or '-'} {clip(e.get('company'), 45)}: "
+                   f"{e.get('form')} {', '.join(e.get('items') or []) or 'no items'}")
+    if not shown:
+        out.append("- none on the watch list or with key items")
+    left["FILING"] = f"{len(filings) - len(shown)} of {len(filings)} 8-Ks left out"
+    out.append(f"({len(filings) - len(shown)} of {len(filings)} 8-Ks left out: no watch-list company and no key item "
+               f"{', '.join(sorted(KEY_ITEMS))}" + (", or past the 40-line cap" if len(watch + keyed) > len(shown) else "") + ")")
+    out.append("")
+
+    # 4. POLICY: presidential documents in full; public inspection only on key words.
+    out.append("## 4. POLICY")
+    pres = [r for r in by.get("POLICY", []) if r["source"] == "Federal Register"]
+    pi = [r for r in by_time(by.get("POLICY", [])) if r["source"] == "FR public inspection"]
+    for r in pres:
+        e = r["extra"]
+        extra = ", ".join(f"{k} {v}" for k, v in e.items() if k != "document_number")
+        out.append(f"- PRESIDENTIAL {r['title']} ({extra}) {r['url']}")
+    if not pres:
+        out.append("- no presidential documents published today")
+    pi_hit = [r for r in pi if PI_WORDS.search(r["title"])]
+    for r in pi_hit:
+        out.append(f"- PUBLIC INSPECTION {hhmm(r['time_et'], day)} {r['title']} ({', '.join(r['extra'].get('agencies') or [])})")
+    left["FR public inspection"] = f"{len(pi) - len(pi_hit)} of {len(pi)} titles without a key word"
+    out.append(f"({len(pi) - len(pi_hit)} of {len(pi)} public-inspection documents left out: no key word in the title)")
+    out.append("")
+
+    # 5. DATA: Fed press releases and BLS/BEA releases due.
+    out.append("## 5. DATA")
+    data = by_time(by.get("DATA", []))
+    for r in data:
+        if r["source"] == "Federal Reserve":
+            out.append(f"- {hhmm(r['time_et'], day)} Fed: {r['title']} [{r['extra'].get('category', '')}]")
+        else:
+            out.append(f"- DUE {r['time_et'][5:10]} {hhmm(r['time_et'])} {r['source']}: {r['title']}")
+    if not data:
+        out.append("- none")
+    out.append("")
+
+    # 6. NEWS: all BBC and NYT titles, de-duplicated.
+    out.append("## 6. NEWS")
+    seen_t, dup = set(), 0
+    for r in by_time(by.get("NEWS", [])):
+        k = re.sub(r"\W+", " ", r["title"].lower()).strip()
+        if k in seen_t:
+            dup += 1
+            continue
+        seen_t.add(k)
+        out.append(f"- {hhmm(r['time_et'], day)} {'BBC' if r['source'].startswith('BBC') else 'NYT'}: {r['title']}")
+    if not seen_t:
+        out.append("- none")
+    left["NEWS"] = f"{dup} duplicate titles"
+    out.append("")
+
+    # 7. Footer: everything left out, per source.
+    out.append("## 7. Left out of this digest (all of it is still in the raw file)")
+    for k, v in left.items():
+        out.append(f"- {k}: {v}")
+    out.append(f"- Raw rows dropped by the 300 KB cap today (public inspection only): {dropped_today}")
+    text = "\n".join(out) + "\n"
+    n = len(text.encode("utf-8"))
+    if n > DIGEST_TARGET:
+        text += f"\nNOTE: digest is {n:,} bytes, over the {DIGEST_TARGET:,}-byte target; nothing was cut.\n"
+    return text
+
+
 # ---------- run ----------
 
 def status_of(err):
@@ -300,9 +452,12 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--out", default=str(HERE / "ledger_raw"))
     ap.add_argument("--slot", default="")
+    ap.add_argument("--digest-only", metavar="YYYY-MM-DD", help="rebuild that day's digest from its raw file; fetch nothing")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     out_dir = Path(a.out)
+    if a.digest_only:
+        return digest_only(out_dir, a.digest_only)
     state_p, hb_p = out_dir / "state.json", out_dir / "heartbeat.json"
     hb_old = load(hb_p, {})
     if a.slot and hb_old.get("slot") == a.slot:
@@ -351,7 +506,9 @@ def main():
                 continue
             line = json.dumps(r, ensure_ascii=False, separators=(",", ":"))
             nbytes = len(line.encode("utf-8")) + 1
-            if size + nbytes > MAX_DAY_BYTES:
+            # Size cap: only public-inspection rows are ever dropped. TAPE, FILING, SHOCK, DATA (and
+            # presidential documents and news) are always written, even past the cap.
+            if name in DROPPABLE and size + nbytes > MAX_DAY_BYTES:
                 dropped += 1
                 continue
             size += nbytes
@@ -365,25 +522,50 @@ def main():
         print(f"  ok    {name}: {new} rows" + (f", {dup} already logged" if dup else "")
               + (f", {dropped} DROPPED (size cap)" if dropped else ""))
 
+    today = poll.to_eastern(now).date().isoformat()
     cutoff = (poll.to_eastern(now) - timedelta(days=SEEN_DAYS)).date().isoformat()
     state["seen"] = {k: v for k, v in seen.items() if v >= cutoff}
+    run_dropped = sum(s.get("dropped_for_size", 0) for s in sources.values())
+    dropped_day = state.setdefault("dropped_for_size", {})
+    dropped_day[today] = dropped_day.get(today, 0) + run_dropped
+    state["dropped_for_size"] = {k: v for k, v in dropped_day.items() if k >= cutoff}
+
+    rows = read_rows(day_file) + [json.loads(ln) for ln in lines]
+    digest = build_digest(rows, today, dropped_day[today], poll.iso_et(now))
+    digest_p = out_dir / f"digest-{today}.md"
     hb = {"last_run_et": poll.iso_et(now), "last_run_utc": now.isoformat(timespec="seconds"),
           "slot": a.slot or "manual", "dry_run": a.dry_run, "file": day_file.name,
           "file_bytes": size, "rows_written": len(lines),
+          "rows_dropped_for_size": {"this_run": run_dropped, "today": dropped_day[today]},
+          "digest": digest_p.name, "digest_bytes": len(digest.encode("utf-8")),
+          "digest_over_target": len(digest.encode("utf-8")) > DIGEST_TARGET,
           "sources_ok": sum(1 for s in sources.values() if s["status"] == "OK"), "sources_total": len(ORDER),
           "sources": sources}
     print(f"{len(lines)} rows, file would be {size:,} bytes" if a.dry_run else f"{len(lines)} rows, file {size:,} bytes")
+    print(f"digest {digest_p.name}: {hb['digest_bytes']:,} bytes")
     if a.dry_run:
         for ln in lines:
             print("  " + ln)
+        print("=== digest (dry run, not written) ===\n" + digest)
         print(json.dumps(hb, indent=1, ensure_ascii=False))
         return 0
     out_dir.mkdir(parents=True, exist_ok=True)
     with day_file.open("a", encoding="utf-8", newline="\n") as fh:
         for ln in lines:
             fh.write(ln + "\n")
+    digest_p.write_text(digest, encoding="utf-8", newline="\n")
     state_p.write_text(json.dumps(state, indent=0, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     hb_p.write_text(json.dumps(hb, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return 0
+
+
+def digest_only(out_dir, day):
+    """Rebuild one day's digest from its raw file, without fetching anything."""
+    state = load(out_dir / "state.json", {})
+    rows = read_rows(out_dir / f"{day}.jsonl")
+    digest = build_digest(rows, day, state.get("dropped_for_size", {}).get(day, 0), poll.iso_et(poll.now_utc()))
+    (out_dir / f"digest-{day}.md").write_text(digest, encoding="utf-8", newline="\n")
+    print(f"digest-{day}.md: {len(digest.encode('utf-8')):,} bytes from {len(rows)} raw rows")
     return 0
 
 

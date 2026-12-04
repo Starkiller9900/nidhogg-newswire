@@ -1,0 +1,69 @@
+name: maker
+# Kalshi maker paper test (pre-registered; logic in maker/maker.py is never edited). See MAKER_PORT.md.
+# Started by poll.yml (maker/dispatch.py) at 06:23, 14:23 and 22:23 America/New_York, only while the
+# repo variable MAKER_SCHEDULE is "on". No schedule: trigger of its own. Can also be started by hand.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "live (update and commit the log) or dry-run (print only, commit nothing)"
+        type: choice
+        options: [dry-run, live]
+        default: dry-run
+      slot:
+        description: "slot id set by the dispatcher (leave empty when starting by hand)"
+        type: string
+        default: ""
+      tally:
+        description: "also write maker/tally.txt (the 22:23 slot always does)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # only used to commit maker/ files back to this repo
+
+concurrency:
+  group: nidhogg-maker
+  cancel-in-progress: false   # never run two maker runs at once
+
+jobs:
+  maker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # branch tip at run time, so a queued run sees the previous run's commit
+
+      - name: Run maker
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          MODE: ${{ inputs.mode }}
+          SLOT: ${{ inputs.slot }}
+          TALLY: ${{ inputs.tally }}
+        run: |
+          args=""
+          if [ "$MODE" != "live" ]; then args="--dry-run"; fi
+          if [ -n "$SLOT" ]; then args="$args --slot $SLOT"; fi
+          case "$SLOT" in *T22:23*) TALLY=true ;; esac
+          if [ "$TALLY" = "true" ]; then args="$args --tally"; fi
+          python3 -I maker/run.py $args
+
+      # Runs even when the maker step failed, so a failed run still records its heartbeat.
+      - name: Save maker files if they changed
+        if: ${{ always() && inputs.mode == 'live' }}
+        run: |
+          for f in maker/log.jsonl maker/heartbeat.json maker/tally.txt maker/milestone.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "maker: update paper log"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --quiet && git push && exit 0
+            sleep $((i * 5))
+          done
+          echo "push failed after 5 tries"; exit 1

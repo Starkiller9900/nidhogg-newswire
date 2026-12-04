@@ -1,0 +1,124 @@
+LEDGER COLLECTOR TEST: 2 live runs on branch ledger-collector, run locally (Windows, same Python stdlib code),
+writing to a test folder outside the repo (C:\Users\stark\Claude\Code\ledger-test\ledger_raw). Nothing here was committed to ledger_raw/.
+Run 1: 2026-12-04 12:09 ET (first run, 4 h lookback). Run 2: 2026-12-04 12:31 ET (the real 12:31 slot time).
+
+=== run 1 ===
+ledger collector at 2026-12-04T12:09:39-05:00 -> C:\Users\stark\Claude\Code\ledger-test\ledger_raw\2026-12-04.jsonl
+  ok    TAPE: 9 rows
+  ok    BLS calendar: 0 rows
+  ok    BEA calendar: 0 rows
+  ok    Fed press releases: 0 rows
+  ok    FR presidential: 0 rows
+  ok    SEC 8-K: 20 rows
+  ok    BBC Business: 4 rows, 1 already logged
+  ok    NYT Business: 9 rows
+  ok    FAA: 7 rows
+  ok    NWS: 26 rows
+  ok    FR public inspection: 100 rows
+175 rows, file 79,358 bytes
+
+=== run 2 ===
+ledger collector at 2026-12-04T12:31:11-05:00 -> C:\Users\stark\Claude\Code\ledger-test\ledger_raw\2026-12-04.jsonl
+  ok    TAPE: 9 rows
+  ok    BLS calendar: 0 rows
+  ok    BEA calendar: 0 rows
+  ok    Fed press releases: 0 rows
+  ok    FR presidential: 0 rows
+  ok    SEC 8-K: 2 rows, 13 already logged
+  ok    BBC Business: 0 rows, 4 already logged
+  ok    NYT Business: 2 rows, 8 already logged
+  ok    FAA: 1 rows, 6 already logged
+  ok    NWS: 2 rows, 25 already logged
+  ok    FR public inspection: 0 rows, 100 already logged
+16 rows, file 84,767 bytes
+
+=== heartbeat.json after run 2 ===
+{
+ "last_run_et": "2026-12-04T12:31:11-05:00",
+ "last_run_utc": "2026-12-04T17:31:11+00:00",
+ "slot": "2026-12-04T12:31-05:00",
+ "dry_run": false,
+ "file": "2026-12-04.jsonl",
+ "file_bytes": 84767,
+ "rows_written": 16,
+ "sources_ok": 11,
+ "sources_total": 11,
+ "sources": {
+  "TAPE": {
+   "status": "OK",
+   "rows": 9,
+   "already_logged": 0,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "BLS calendar": {
+   "status": "OK",
+   "rows": 0,
+   "already_logged": 0,
+   "window_since_et": "2026-12-04T08:31:11-05:00",
+   "events_in_calendar": 313,
+   "calendar_last_event_et": "2026-12-30T10:00:00-05:00"
+  },
+  "BEA calendar": {
+   "status": "OK",
+   "rows": 0,
+   "already_logged": 0,
+   "window_since_et": "2026-12-04T08:31:11-05:00",
+   "events_in_calendar": 169,
+   "calendar_last_event_et": "2027-12-22T08:30:00-05:00"
+  },
+  "Fed press releases": {
+   "status": "OK",
+   "rows": 0,
+   "already_logged": 0,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "FR presidential": {
+   "status": "OK",
+   "rows": 0,
+   "already_logged": 0,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "SEC 8-K": {
+   "status": "OK",
+   "rows": 2,
+   "already_logged": 13,
+   "window_since_et": "2026-12-04T08:31:11-05:00",
+   "pages": 1,
+   "ticker_map": "OK"
+  },
+  "BBC Business": {
+   "status": "OK",
+   "rows": 0,
+   "already_logged": 4,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "NYT Business": {
+   "status": "OK",
+   "rows": 2,
+   "already_logged": 8,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "FAA": {
+   "status": "OK",
+   "rows": 1,
+   "already_logged": 6,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "NWS": {
+   "status": "OK",
+   "rows": 2,
+   "already_logged": 25,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  },
+  "FR public inspection": {
+   "status": "OK",
+   "rows": 0,
+   "already_logged": 100,
+   "window_since_et": "2026-12-04T08:31:11-05:00"
+  }
+ }
+}
+
+=== day file after both runs ===
+ledger_raw/2026-12-04.jsonl: 191 rows, 84767 bytes
+Only non-TAPE row logged twice: the FAA ATL ground stop, because its end time was extended (12:30 -> 1:45 pm EST).

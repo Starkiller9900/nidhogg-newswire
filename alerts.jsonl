@@ -1043,3 +1043,4 @@
 {"item_time": "2026-12-04T18:11:36-05:00", "detected": "2026-12-04T18:10:30-05:00", "tier": 1, "source": "prices", "title": "BTC-USD -16.2% since 00:00 UTC", "url": "https://finance.yahoo.com/quote/BTC-USD", "match": "BTC-USD move >= 8%"}
 {"item_time": "2026-12-04T18:30:12-05:00", "detected": "2026-12-04T18:30:27-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: PHX (thunderstorms)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
 {"item_time": "2026-12-04T19:01:44-05:00", "detected": "2026-12-04T19:00:34-05:00", "tier": 1, "source": "prices", "title": "BTC-USD -13.9% since 00:00 UTC", "url": "https://finance.yahoo.com/quote/BTC-USD", "match": "BTC-USD move >= 8%"}
+{"item_time": "2026-12-04T20:00:30-05:00", "detected": "2026-12-04T20:00:33-05:00", "tier": 1, "source": "prices", "title": "BTC-USD -16.7% since 00:00 UTC", "url": "https://finance.yahoo.com/quote/BTC-USD", "match": "BTC-USD move >= 8%"}

@@ -8,6 +8,7 @@
 "BBC Business:https://www.bbc.co.uk/news/articles/ck879lwz3xl9o": "2026-12-04",
 "BBC Business:https://www.bbc.co.uk/news/articles/cm4gn0k3yl1do": "2026-12-04",
 "BBC Business:https://www.bbc.co.uk/news/articles/cqgm340l8x41o": "2026-12-04",
+"BBC Business:https://www.bbc.co.uk/news/articles/cr8685y8q11qo": "2026-12-05",
 "BBC Business:https://www.bbc.co.uk/news/articles/cw1l0r63np6qo": "2026-12-05",
 "BBC Business:https://www.bbc.co.uk/news/videos/cwkgrjrmvyzmo": "2026-12-04",
 "NYT Business:https://www.nytimes.com/2026/12/04/business/alice-huang-husband-nvidia.html": "2026-12-04",
@@ -18,6 +19,7 @@
 "NYT Business:https://www.nytimes.com/2026/12/04/business/tech-stocks-nvidia-proctor-gamble.html": "2026-12-04",
 "NYT Business:https://www.nytimes.com/2026/12/04/health/fda-trump-kennedy-interference.html": "2026-12-04",
 "NYT Business:https://www.nytimes.com/2026/12/04/world/asia/insurgents-pakistan-balochistan-attack-mine.html": "2026-12-04",
+"NYT Business:https://www.nytimes.com/2026/12/05/us/jensen-huang-house-transcript-takeaways.html": "2026-12-05",
 "NYT Business:https://www.nytimes.com/2026/12/05/world/asia/sympathy-china-huang-congress.html": "2026-12-05",
 "NYT Business:https://www.nytimes.com/live/2026/12/04/business/jobs-report-economy/heres-the-pinned": "2026-12-04",
 "NYT Business:https://www.nytimes.com/live/2026/12/04/us/jensen-huang-nvidia-trump/silicon-valleys-spying-problem-goes-beyond-nvidia": "2026-12-04",
@@ -247,16 +249,16 @@
 "sec:0002088896-26-000010": "2026-12-04"
 },
 "source_ok": {
-"BBC Business": "2026-12-05T00:35:23-05:00",
-"BEA calendar": "2026-12-05T00:35:23-05:00",
-"BLS calendar": "2026-12-05T00:35:23-05:00",
-"FAA": "2026-12-05T00:35:23-05:00",
-"FR presidential": "2026-12-05T00:35:23-05:00",
-"FR public inspection": "2026-12-05T00:35:23-05:00",
-"Fed press releases": "2026-12-05T00:35:23-05:00",
-"NWS": "2026-12-05T00:35:23-05:00",
-"NYT Business": "2026-12-05T00:35:23-05:00",
-"SEC 8-K": "2026-12-05T00:35:23-05:00",
-"TAPE": "2026-12-05T00:35:23-05:00"
+"BBC Business": "2026-12-05T04:35:26-05:00",
+"BEA calendar": "2026-12-05T04:35:26-05:00",
+"BLS calendar": "2026-12-05T04:35:26-05:00",
+"FAA": "2026-12-05T04:35:26-05:00",
+"FR presidential": "2026-12-05T04:35:26-05:00",
+"FR public inspection": "2026-12-05T04:35:26-05:00",
+"Fed press releases": "2026-12-05T04:35:26-05:00",
+"NWS": "2026-12-05T04:35:26-05:00",
+"NYT Business": "2026-12-05T04:35:26-05:00",
+"SEC 8-K": "2026-12-05T04:35:26-05:00",
+"TAPE": "2026-12-05T04:35:26-05:00"
 }
 }

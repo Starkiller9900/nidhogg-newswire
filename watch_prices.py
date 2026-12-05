@@ -37,7 +37,7 @@ QUOTE_PAGE = "https://finance.yahoo.com/quote/"
 NTFY_URL = "https://ntfy.sh/"
 
 SYMBOLS = ["SPY", "QQQ", "^VIX", "NVDA", "MU", "DELL", "DE", "ASX", "EME", "NTAP",
-           "USO", "TLT", "BTC-USD", "CAT", "HUBB", "WMB", "CENX",
+           "USO", "TLT", "BTC-USD", "CAT", "HUBB", "WMB", "CENX", "POWL", "ECVT",
            "ES=F", "NQ=F", "^N225"]   # the last three are overnight gauges
 NO_INTRADAY = {"^VIX", "BTC-USD"}    # index and crypto: daily bars only, no premarket/after-hours
 ALWAYS = "BTC-USD"                    # trades around the clock: checked on every workflow run

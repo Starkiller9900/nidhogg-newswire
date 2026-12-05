@@ -1047,3 +1047,4 @@
 {"item_time": "2026-12-04T21:24:59-05:00", "detected": "2026-12-04T21:25:21-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: DCA (low visibility)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
 {"item_time": "2026-12-05T02:15:22-05:00", "detected": "2026-12-05T02:15:22-05:00", "tier": "error", "source": "SEC 8-K", "title": "source failed: no element found: line 1, column 0", "url": "", "match": ""}
 {"item_time": "2026-12-05T02:50:18-05:00", "detected": "2026-12-05T02:50:18-05:00", "tier": "error", "source": "NYT Business", "title": "source failed: HTTP 503 from rss.nytimes.com", "url": "", "match": ""}
+{"item_time": "2026-12-05T03:22:37-05:00", "detected": "2026-12-05T03:30:23-05:00", "tier": 1, "source": "NYT Business", "title": "Five Takeaways From Jensen Huang’s Closed-Door Congressional Testimony", "url": "https://www.nytimes.com/2026/12/05/us/jensen-huang-house-transcript-takeaways.html", "match": "Nvidia"}

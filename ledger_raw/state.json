@@ -1,12 +1,14 @@
 {
 "dropped_for_size": {
-"2026-12-04": 0
+"2026-12-04": 0,
+"2026-12-05": 0
 },
 "seen": {
 "BBC Business:https://www.bbc.co.uk/news/articles/c64gnrgdxex7o": "2026-12-04",
 "BBC Business:https://www.bbc.co.uk/news/articles/ck879lwz3xl9o": "2026-12-04",
 "BBC Business:https://www.bbc.co.uk/news/articles/cm4gn0k3yl1do": "2026-12-04",
 "BBC Business:https://www.bbc.co.uk/news/articles/cqgm340l8x41o": "2026-12-04",
+"BBC Business:https://www.bbc.co.uk/news/articles/cw1l0r63np6qo": "2026-12-05",
 "BBC Business:https://www.bbc.co.uk/news/videos/cwkgrjrmvyzmo": "2026-12-04",
 "NYT Business:https://www.nytimes.com/2026/12/04/business/alice-huang-husband-nvidia.html": "2026-12-04",
 "NYT Business:https://www.nytimes.com/2026/12/04/business/christine-lagarde-world-economic-forum-davos.html": "2026-12-04",
@@ -16,6 +18,7 @@
 "NYT Business:https://www.nytimes.com/2026/12/04/business/tech-stocks-nvidia-proctor-gamble.html": "2026-12-04",
 "NYT Business:https://www.nytimes.com/2026/12/04/health/fda-trump-kennedy-interference.html": "2026-12-04",
 "NYT Business:https://www.nytimes.com/2026/12/04/world/asia/insurgents-pakistan-balochistan-attack-mine.html": "2026-12-04",
+"NYT Business:https://www.nytimes.com/2026/12/05/world/asia/sympathy-china-huang-congress.html": "2026-12-05",
 "NYT Business:https://www.nytimes.com/live/2026/12/04/business/jobs-report-economy/heres-the-pinned": "2026-12-04",
 "NYT Business:https://www.nytimes.com/live/2026/12/04/us/jensen-huang-nvidia-trump/silicon-valleys-spying-problem-goes-beyond-nvidia": "2026-12-04",
 "NYT Business:https://www.nytimes.com/live/2026/12/04/us/jensen-huang-nvidia-trump/who-is-alice-huang-the-woman-in-the-middle-of-the-nvidia-spy-scandal": "2026-12-04",
@@ -26,6 +29,7 @@
 "faa:Airport Closures:SAN:!SAN 10/004 SAN AD AP CLSD TO NON SKED TRANSIENT GA ACFT EXC PPR 619-298-7704 2610011633-2701010800|Oct 01 at 16:33 UTC.": "2026-12-04",
 "faa:Airport Closures:SNA:!SNA 12/004 SNA AD AP CLSD DLY 0730-1415 2612030730-2612051415|Dec 03 at 07:30 UTC.": "2026-12-04",
 "fed:https://www.federalreserve.gov/newsevents/pressreleases/orders20261204a.htm": "2026-12-04",
+"nws:urn:oid:2.49.0.1.840.0.0bc224c980420771b1417b8ad75dc97df0a2ddea.001.2": "2026-12-05",
 "nws:urn:oid:2.49.0.1.840.0.0d9ab8bdfe956d916899523e99162d0292eb2771.001.1": "2026-12-04",
 "nws:urn:oid:2.49.0.1.840.0.0de5f667c94a3f2626cbf007d83b4e9dd9ab3bde.001.1": "2026-12-04",
 "nws:urn:oid:2.49.0.1.840.0.12f2cceb748258a7dca2c7b2aa962e470a32cbcc.001.1": "2026-12-04",
@@ -35,6 +39,7 @@
 "nws:urn:oid:2.49.0.1.840.0.4fce83dea12aed40c7cbacde44ea68200b90ce0d.001.1": "2026-12-04",
 "nws:urn:oid:2.49.0.1.840.0.50411a2f440a0fe239533d2936edd971e1b60b90.010.1": "2026-12-04",
 "nws:urn:oid:2.49.0.1.840.0.50411a2f440a0fe239533d2936edd971e1b60b90.019.1": "2026-12-04",
+"nws:urn:oid:2.49.0.1.840.0.557b750fdfb3833df23f292ccabda6a4a47c06ba.001.2": "2026-12-05",
 "nws:urn:oid:2.49.0.1.840.0.5718f64980ee6a4e193c1449299036296f092187.001.1": "2026-12-04",
 "nws:urn:oid:2.49.0.1.840.0.7d65dcd3102ffd46dac01de728d2a3399d04bf0a.001.1": "2026-12-04",
 "nws:urn:oid:2.49.0.1.840.0.9496394783f37c3fdf696ac451526283ce53bb18.001.1": "2026-12-04",
@@ -54,6 +59,8 @@
 "nws:urn:oid:2.49.0.1.840.0.b8273c27da81516c4a21dfad609292c4e265c0d1.027.1": "2026-12-04",
 "nws:urn:oid:2.49.0.1.840.0.b8273c27da81516c4a21dfad609292c4e265c0d1.028.1": "2026-12-04",
 "nws:urn:oid:2.49.0.1.840.0.b8273c27da81516c4a21dfad609292c4e265c0d1.029.1": "2026-12-04",
+"nws:urn:oid:2.49.0.1.840.0.bc2bc6016a62bc67945dd2fe557a41490d374c0a.001.1": "2026-12-05",
+"nws:urn:oid:2.49.0.1.840.0.be95935b28a70c02fa8b82393d8f6313500a1079.001.2": "2026-12-05",
 "nws:urn:oid:2.49.0.1.840.0.cdae87c2faac4e51909d9103acf00bd64f67619f.001.1": "2026-12-04",
 "nws:urn:oid:2.49.0.1.840.0.cdae87c2faac4e51909d9103acf00bd64f67619f.006.1": "2026-12-04",
 "nws:urn:oid:2.49.0.1.840.0.d759ffdf4ba5e32b74e1795b46b6586748e13562.026.1": "2026-12-04",
@@ -68,6 +75,8 @@
 "nws:urn:oid:2.49.0.1.840.0.ed4dae6cc2a0d083b305ecf3c25a678673191004.001.1": "2026-12-04",
 "nws:urn:oid:2.49.0.1.840.0.f037e8a857f65b598629221dc996975176721700.001.1": "2026-12-04",
 "nws:urn:oid:2.49.0.1.840.0.f8053242dc75b7cc222d7bd00abe8a444b900eb9.002.1": "2026-12-04",
+"nws:urn:oid:2.49.0.1.840.0.fc5fb4eece44ca725bf6eec4a08f166c880aa98e.001.1": "2026-12-05",
+"nws:urn:oid:2.49.0.1.840.0.fc5fb4eece44ca725bf6eec4a08f166c880aa98e.002.1": "2026-12-05",
 "nws:urn:oid:2.49.0.1.840.0.ffed3b459d9898cfd8e8fcd0e5044c48256ac65c.001.1": "2026-12-04",
 "pi:2026-24863": "2026-12-04",
 "pi:2026-24872": "2026-12-04",
@@ -238,16 +247,16 @@
 "sec:0002088896-26-000010": "2026-12-04"
 },
 "source_ok": {
-"BBC Business": "2026-12-04T20:35:32-05:00",
-"BEA calendar": "2026-12-04T20:35:32-05:00",
-"BLS calendar": "2026-12-04T20:35:32-05:00",
-"FAA": "2026-12-04T20:35:32-05:00",
-"FR presidential": "2026-12-04T20:35:32-05:00",
-"FR public inspection": "2026-12-04T20:35:32-05:00",
-"Fed press releases": "2026-12-04T20:35:32-05:00",
-"NWS": "2026-12-04T20:35:32-05:00",
-"NYT Business": "2026-12-04T20:35:32-05:00",
-"SEC 8-K": "2026-12-04T20:35:32-05:00",
-"TAPE": "2026-12-04T20:35:32-05:00"
+"BBC Business": "2026-12-05T00:35:23-05:00",
+"BEA calendar": "2026-12-05T00:35:23-05:00",
+"BLS calendar": "2026-12-05T00:35:23-05:00",
+"FAA": "2026-12-05T00:35:23-05:00",
+"FR presidential": "2026-12-05T00:35:23-05:00",
+"FR public inspection": "2026-12-05T00:35:23-05:00",
+"Fed press releases": "2026-12-05T00:35:23-05:00",
+"NWS": "2026-12-05T00:35:23-05:00",
+"NYT Business": "2026-12-05T00:35:23-05:00",
+"SEC 8-K": "2026-12-05T00:35:23-05:00",
+"TAPE": "2026-12-05T00:35:23-05:00"
 }
 }

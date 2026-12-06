@@ -1,6 +1,7 @@
 {
- "last_price_run": "2026-12-06T05:50:25-05:00",
- "symbols_failed": [
+ "last_price_run": "2026-12-06T06:50:22-05:00",
+ "symbols_failed": [],
+ "symbols_fetched": [
   "SPY",
   "QQQ",
   "^VIX",
@@ -23,6 +24,5 @@
   "ES=F",
   "NQ=F",
   "^N225"
- ],
- "symbols_fetched": []
+ ]
 }

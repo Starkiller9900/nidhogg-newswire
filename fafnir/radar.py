@@ -545,7 +545,7 @@ def load_json(path, default):
 def fresh_state():
     return {"last_run_hour": "", "last_deathwatch_day": "", "deathwatch_keys": [],
             "seen": {}, "recent": [], "pushed": [], "push_days": {}, "hn_watch": {},
-            "last_digest_day": "", "last_digest_at": 0}
+            "last_digest_day": "", "last_digest_at": 0, "digested": []}
 
 
 def prune_state(st, now):
@@ -554,6 +554,7 @@ def prune_state(st, now):
     st["recent"] = [r for r in st["recent"] if ts_now - r["t"] < KEEP_RECENT_H * 3600]
     st["pushed"] = [p for p in st["pushed"] if ts_now - p["t"] < KEEP_PUSHED_D * 86400]
     st["hn_watch"] = {k: v for k, v in st["hn_watch"].items() if ts_now - v < HN_LOOKBACK_H * 3600 + 3600}
+    st["digested"] = [d for d in st.get("digested", []) if ts_now - d["t"] < 7 * 86400]
     keep_days = {f"{to_eastern(now - timedelta(days=d)):%Y-%m-%d}" for d in range(8)}
     st["push_days"] = {k: v for k, v in st["push_days"].items() if k in keep_days}
 
@@ -627,6 +628,10 @@ def decide(new_items, upgrades, st, now, sink):
         elif st["push_days"].get(day, 0) >= PUSH_CAP:
             it["note"] = f"daily cap of {PUSH_CAP} pushes reached"
         else:
+            for d in st.get("digested", []):
+                if d["type"] == it["type"] and (d["n"] == h12(norm_title(it["title"])) or same_event(d["toks"], it["toks"])):
+                    it["update_of"] = d["at"]     # already reached the phone in a digest: label the push "Update:"
+                    break
             ok = sink.push(it, now)
             if ok:
                 it["tier"] = 1
@@ -661,6 +666,8 @@ def log_row(it, now):
         row["upgrade"] = True
     if it.get("note"):
         row["note"] = it["note"]
+    if it.get("update_of") and it.get("tier") == 1:
+        row["update_of_digest"] = it["update_of"]
     return row
 
 
@@ -679,6 +686,9 @@ def header_text(text):
 def push_text(it, now):
     title = f"FÁFNIR: {it['type']}: {subject_of(it['title'], it['type'])}"
     lines = [clip(it["title"], 200)]
+    if it.get("update_of"):
+        title = "Update: " + title
+        lines.insert(0, f"Update: this was already in the {it['update_of']} digest; now it is a tier 1 alert.")
     if it.get("key_date"):
         lines.append(f"Key date: {it['key_date']}")
     lines.append(f"Source: {it['source']}. Seen {ampm(now)}")
@@ -790,6 +800,13 @@ def digest_text(picked, total, now):
         shown += 1
     title = f"FÁFNIR: DAILY DIGEST: top {shown} of {total} logged"
     return title, "\n".join(lines + [foot])
+
+
+def record_digest(st, picked, now):
+    """Remember what a sent digest showed, so a later tier 1 push of the same event says 'Update:'."""
+    for r in picked:
+        st.setdefault("digested", []).append({"t": now.timestamp(), "type": r["type"], "toks": tokens(r["title"]),
+                                              "n": h12(norm_title(r["title"])), "at": ampm(now, True)})
 
 
 def digest_due(st, now):
@@ -990,6 +1007,11 @@ def seen_keys(it):
 def run_live(dry_run=False):
     now = now_utc()
     st = load_json(STATE, None) or fresh_state()
+    if "digested" not in st and st.get("last_digest_at"):
+        # state from before digests were remembered: rebuild what the last digest showed from the log
+        last = st["last_digest_at"]
+        picked, _ = digest_pick(read_log_rows(), last - 86400, last)
+        record_digest(st, picked, datetime.fromtimestamp(last, timezone.utc))
     for k, v in fresh_state().items():
         st.setdefault(k, v)
     hour = f"{now:%Y-%m-%dT%H}"
@@ -1038,6 +1060,8 @@ def run_live(dry_run=False):
             sent = sink.send(title, body, "")
         # mark the day done when sent, when there was nothing to send, or when there is no topic;
         # a failed push is tried again next hour
+        if sent:
+            record_digest(st, picked, now)
         if sent or not picked or isinstance(sink, NoTopicSink):
             st["last_digest_day"] = today
             st["last_digest_at"] = now.timestamp()
@@ -1143,6 +1167,7 @@ def replay(items, s, e, report, fetcher, out_path, start_s, end_s):
             if picked:
                 title, body = digest_text(picked, total, run_at)
                 sink.send(title, body, "", now=run_at)
+                record_digest(st, picked, run_at)
             st["last_digest_day"] = f"{to_eastern(run_at):%Y-%m-%d}"
             st["last_digest_at"] = run_at.timestamp()
         run_at += timedelta(hours=1)

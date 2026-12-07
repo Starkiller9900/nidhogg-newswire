@@ -1,17 +1,17 @@
 {
- "last_run_et": "2026-12-07T00:35:41-05:00",
- "last_run_utc": "2026-12-07T05:35:41+00:00",
- "slot": "2026-12-07T00:31-05:00",
+ "last_run_et": "2026-12-07T04:32:48-05:00",
+ "last_run_utc": "2026-12-07T09:32:48+00:00",
+ "slot": "2026-12-07T04:31-05:00",
  "dry_run": false,
  "file": "2026-12-07.jsonl",
- "file_bytes": 6516,
- "rows_written": 18,
+ "file_bytes": 13982,
+ "rows_written": 20,
  "rows_dropped_for_size": {
   "this_run": 0,
   "today": 0
  },
  "digest": "digest-2026-12-07.md",
- "digest_bytes": 2226,
+ "digest_bytes": 3134,
  "digest_over_target": false,
  "sources_ok": 11,
  "sources_total": 11,
@@ -20,13 +20,13 @@
    "status": "OK",
    "rows": 9,
    "already_logged": 0,
-   "window_since_et": "2026-12-06T20:05:38-05:00"
+   "window_since_et": "2026-12-07T00:05:41-05:00"
   },
   "BLS calendar": {
    "status": "OK",
    "rows": 0,
    "already_logged": 1,
-   "window_since_et": "2026-12-06T20:05:38-05:00",
+   "window_since_et": "2026-12-07T00:05:41-05:00",
    "events_in_calendar": 313,
    "calendar_last_event_et": "2026-12-30T10:00:00-05:00"
   },
@@ -34,7 +34,7 @@
    "status": "OK",
    "rows": 0,
    "already_logged": 1,
-   "window_since_et": "2026-12-06T20:05:38-05:00",
+   "window_since_et": "2026-12-07T00:05:41-05:00",
    "events_in_calendar": 169,
    "calendar_last_event_et": "2027-12-22T08:30:00-05:00"
   },
@@ -42,50 +42,50 @@
    "status": "OK",
    "rows": 0,
    "already_logged": 0,
-   "window_since_et": "2026-12-06T20:05:38-05:00"
+   "window_since_et": "2026-12-07T00:05:41-05:00"
   },
   "FR presidential": {
    "status": "OK",
    "rows": 0,
    "already_logged": 0,
-   "window_since_et": "2026-12-06T20:05:38-05:00"
+   "window_since_et": "2026-12-07T00:05:41-05:00"
   },
   "SEC 8-K": {
    "status": "OK",
    "rows": 0,
    "already_logged": 0,
-   "window_since_et": "2026-12-06T20:05:38-05:00",
+   "window_since_et": "2026-12-07T00:05:41-05:00",
    "pages": 1
   },
   "BBC Business": {
    "status": "OK",
    "rows": 1,
-   "already_logged": 0,
-   "window_since_et": "2026-12-06T20:05:38-05:00"
+   "already_logged": 3,
+   "window_since_et": "2026-12-07T00:05:41-05:00"
   },
   "NYT Business": {
    "status": "OK",
    "rows": 0,
    "already_logged": 1,
-   "window_since_et": "2026-12-06T20:05:38-05:00"
+   "window_since_et": "2026-12-07T00:05:41-05:00"
   },
   "FAA": {
    "status": "OK",
-   "rows": 0,
+   "rows": 1,
    "already_logged": 5,
-   "window_since_et": "2026-12-06T20:05:38-05:00"
+   "window_since_et": "2026-12-07T00:05:41-05:00"
   },
   "NWS": {
    "status": "OK",
-   "rows": 8,
-   "already_logged": 20,
-   "window_since_et": "2026-12-06T20:05:38-05:00"
+   "rows": 9,
+   "already_logged": 21,
+   "window_since_et": "2026-12-07T00:05:41-05:00"
   },
   "FR public inspection": {
    "status": "OK",
    "rows": 0,
    "already_logged": 0,
-   "window_since_et": "2026-12-06T20:05:38-05:00"
+   "window_since_et": "2026-12-07T00:05:41-05:00"
   }
  }
 }

@@ -49,8 +49,9 @@ dragon icon so they look different from Nidhogg ones.
 
 **Daily digest:** the first run at or after 8:00 PM ET sends one push, `FÁFNIR: DAILY DIGEST`,
 with the top 5 tier 2 items logged since the previous digest (at most 24 hours back), each with
-its type, source and link. Hacker News, TechCrunch, The Verge, Ars Technica and Engadget items come
-first, then Federal Register and Deathwatch, then Google News; by score within each group. Weather,
+its type, source and link. Change events (SHUTDOWN, PRICE-HIKE, PLATFORM-OPENING, RULE-DEADLINE)
+come before OTHER. Within each, Hacker News, TechCrunch, The Verge, Ars Technica and Engadget items
+come first, then Federal Register and Deathwatch, then Google News; then by score. Weather,
 shop and restaurant stories are left out (and are dropped from Google News as soon as they are
 fetched), and so is any Google News item without a tech word (app, software, platform, API, SaaS,
 startup, developer, AI, cloud, subscription service, plugin, extension). A Google News link is

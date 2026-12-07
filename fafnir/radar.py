@@ -743,9 +743,11 @@ def digest_link(row, rows):
 
 def digest_pick(rows, since_ts, now_ts):
     """Top DIGEST_TOP tier 2 rows logged in (since, now]. Drops weather, shop and restaurant stories,
-    and Google News items with no tech or software word; ranks Hacker News and the tech feeds above
-    Google News, then by score. Skips rows whose event already reached the phone and repeats of the
-    same event. Returns (picked, number of tier 2 rows that passed the filters)."""
+    and Google News items with no tech or software word. Order: change events (SHUTDOWN, PRICE-HIKE,
+    PLATFORM-OPENING, RULE-DEADLINE) before OTHER; within each, Hacker News and the tech feeds, then
+    Federal Register / Deathwatch, then Google News; then by score. Skips rows whose event already
+    reached the phone and repeats of the same event. Returns (picked, number of tier 2 rows that
+    passed the filters)."""
     cand, pushed = [], []
     for r in rows:
         try:
@@ -760,7 +762,7 @@ def digest_pick(rows, since_ts, now_ts):
             if is_google_news(r) and not TECH_WORDS.search(r["title"]):
                 continue
             cand.append(r)
-    cand.sort(key=lambda r: (digest_rank(r), -r.get("score", 0), r["detected"]))
+    cand.sort(key=lambda r: (r.get("type") == "OTHER", digest_rank(r), -r.get("score", 0), r["detected"]))
     picked = []
     for r in cand:
         toks = tokens(r["title"])

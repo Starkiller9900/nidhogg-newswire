@@ -60,6 +60,9 @@ address inside older-style Google links; newer Google links are encrypted and st
 are skipped, and so are repeats of one event. It does not count toward the 4-a-day cap. If nothing
 was logged, nothing is sent.
 
+If an event that was already shown in a digest later becomes a tier 1 alert, it still pushes,
+but the title and the first line start with "Update:" and name that digest.
+
 ## Files
 
 | File | What it is |

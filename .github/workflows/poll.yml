@@ -71,27 +71,10 @@ jobs:
           if [ "$MODE" = "dry-run" ]; then args="--dry-run"; fi
           python3 -I scan_chaos.py $args || echo "chaos scanner exited with an error; the poll and price watcher are not affected"
 
-      # FÁFNIR RADAR: a separate project (not Nidhogg) with its own files in fafnir/ and its own ntfy
-      # topic (secret FAFNIR_NTFY_TOPIC). Does real work at most once per clock hour (gate in
-      # fafnir/radar_state.json); the other 5-minute runs exit in under a second. See fafnir/README.md.
-      # Must never break the steps above or below: failures only log a line.
-      # Off switch without a commit: set the repo variable FAFNIR_RADAR to "off".
-      - name: Fafnir radar
-        if: ${{ vars.FAFNIR_RADAR != 'off' && ((inputs.mode || 'normal') == 'normal' || inputs.mode == 'dry-run') }}
-        continue-on-error: true
-        timeout-minutes: 4
-        env:
-          FAFNIR_NTFY_TOPIC: ${{ secrets.FAFNIR_NTFY_TOPIC }}
-          MODE: ${{ inputs.mode || 'normal' }}
-        run: |
-          args=""
-          if [ "$MODE" = "dry-run" ]; then args="--dry-run"; fi
-          python3 -I fafnir/radar.py $args || echo "fafnir radar exited with an error; nothing else is affected"
-
       - name: Save state files if they changed
         if: ${{ (inputs.mode || 'normal') == 'normal' }}
         run: |
-          for f in seen.json alerts.jsonl prices_state.json heartbeat.json chaos.jsonl chaos_state.json chaos_heartbeat.json fafnir/radar.jsonl fafnir/radar_state.json fafnir/heartbeat.json fafnir/archive; do if [ -e "$f" ]; then git add "$f"; fi; done
+          for f in seen.json alerts.jsonl prices_state.json heartbeat.json chaos.jsonl chaos_state.json chaos_heartbeat.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0

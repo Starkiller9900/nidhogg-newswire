@@ -79,6 +79,23 @@ GN_QUERIES = ['"shutting down" app', '"shutting down" startup', '"opens to devel
 
 DIGEST_HOUR_ET = 20         # 8 PM Eastern: one push with the top tier 2 items since the last digest
 DIGEST_TOP = 5
+# Digest ranking: these come before Federal Register / Deathwatch, which come before Google News.
+PREFERRED_SOURCES = {"Hacker News", "TechCrunch", "The Verge", "Ars Technica", "Engadget"}
+# A Google News item needs one of these words in its headline to be in the digest (Bradley, 2026-12-06).
+TECH_WORDS = re.compile(r"\b(?:apps?|software|platforms?|apis?|saas|start-?ups?|developers?|ai|cloud"
+                        r"|subscription services?|plug-?ins?|extensions?)\b", re.I)
+# Weather, shops and restaurants are never wanted: dropped from Google News when fetched and from the
+# digest for every source. 'App Store', 'Play Store', 'Kindle Store', 'data store' etc. are not shops.
+JUNK = re.compile(
+    r"\b(?:weather|forecasts?|storms?|snow|snowfall|snowstorm|rain|rainfall|blizzard|hurricanes?|tornado(?:es)?"
+    r"|heat ?wave|cold front|temperatures?|wind chill|flood(?:s|ing)?)\b"
+    r"|closing[- ]down sales?|\b(?:shops?|malls?|retail(?:ers?)?|outlets?|supermarkets?|grocery|groceries"
+    r"|department stores?)\b"
+    r"|(?<!app )(?<!play )(?<!web )(?<!kindle )(?<!online )(?<!chrome )(?<!data )(?<!vector )(?<!microsoft )"
+    r"(?<!steam )(?<!epic games )(?<!extension )(?<!plugin )(?<!google play )\bstores?\b"
+    r"|\b(?:restaurants?|diners?|cafes?|café|bakery|bakeries|eatery|eateries|pizzeria|bistro|brewery"
+    r"|steakhouse|fast[- ]food|waffles?|burgers?|pizza|chicken|tacos?|bbq|coffee shops?)\b", re.I)
+MAX_BODY_BYTES = 3800       # ntfy turns a message body over 4096 bytes into a file attachment
 
 FR_URL = "https://www.federalregister.gov/api/v1/documents.json"
 FR_FIELDS = ["document_number", "title", "abstract", "dates", "effective_on", "html_url",
@@ -451,7 +468,7 @@ def gn_fetch(fetcher, query, since, day=None):
         if i.get("publisher"):
             i["source"] = f"Google News ({i['publisher']})"
         # Google News summaries are just the headline again; match on the headline only
-        if KEYWORDS.search(i["title"]):
+        if KEYWORDS.search(i["title"]) and not JUNK.search(i["title"]):   # no weather, shops, restaurants
             out.append(i)
     return out
 
@@ -667,15 +684,68 @@ def push_text(it, now):
     lines.append(f"Source: {it['source']}. Seen {ampm(now)}")
     if it.get("reasons"):
         lines.append("Why: " + "; ".join(it["reasons"]))
-    lines.append(it.get("direct_url") or it["url"])
+    lines.append(it.get("direct_url") or google_news_direct(it["url"]) or it["url"])
     return title, "\n".join(lines)
 
 
 # ---------- daily digest ----------
 
+def is_google_news(row):
+    return row.get("source", "").startswith("Google News") or row.get("family") == "Google News"
+
+
+def digest_rank(row):
+    """0: Hacker News and the four tech feeds; 1: Federal Register and Deathwatch; 2: Google News."""
+    if is_google_news(row):
+        return 2
+    return 0 if row.get("source") in PREFERRED_SOURCES else 1
+
+
+def google_news_direct(url):
+    """Older Google News links carry the article address inside the encoded id; newer ones are
+    encrypted and can only be opened through Google's own internal service, which we do not use.
+    Returns the real address when it can be read, else ''."""
+    m = re.search(r"news\.google\.com/(?:rss/)?articles/([A-Za-z0-9_-]+)", url or "")
+    if not m:
+        return ""
+    s = m.group(1)
+    try:
+        raw = base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+    except (ValueError, TypeError):
+        return ""
+    found = re.search(rb"https?://[\x21-\x7e]+", raw)
+    return found.group(0).decode("ascii") if found else ""
+
+
+def digest_link(row, rows):
+    """The best link for a digest line: the row's own link unless it is a Google News redirect; then
+    the same story's link from Hacker News or an RSS feed in the log, or the decoded address."""
+    if not is_google_news(row):
+        return row["url"]
+    if row.get("direct_url"):
+        return row["direct_url"]
+    toks = tokens(row["title"])
+    try:
+        t = parse_iso(row["detected"]).timestamp()
+    except (KeyError, ValueError):
+        t = 0
+    for r in rows:
+        if is_google_news(r) or not r.get("url"):
+            continue
+        try:
+            near = abs(parse_iso(r["detected"]).timestamp() - t) <= 2 * 86400
+        except (KeyError, ValueError):
+            near = False
+        if near and same_event(tokens(r["title"]), toks):
+            return r["url"]
+    return google_news_direct(row["url"]) or row["url"]
+
+
 def digest_pick(rows, since_ts, now_ts):
-    """Top DIGEST_TOP tier 2 rows logged in (since, now], by score; skips rows whose event already
-    reached the phone and repeats of the same event. Returns (picked, number of tier 2 rows)."""
+    """Top DIGEST_TOP tier 2 rows logged in (since, now]. Drops weather, shop and restaurant stories,
+    and Google News items with no tech or software word; ranks Hacker News and the tech feeds above
+    Google News, then by score. Skips rows whose event already reached the phone and repeats of the
+    same event. Returns (picked, number of tier 2 rows that passed the filters)."""
     cand, pushed = [], []
     for r in rows:
         try:
@@ -685,8 +755,12 @@ def digest_pick(rows, since_ts, now_ts):
         if r.get("tier") == 1 and since_ts - 86400 < t <= now_ts:
             pushed.append(r)
         elif r.get("tier") == 2 and since_ts < t <= now_ts and "already pushed" not in (r.get("note") or ""):
+            if JUNK.search(r["title"]):
+                continue
+            if is_google_news(r) and not TECH_WORDS.search(r["title"]):
+                continue
             cand.append(r)
-    cand.sort(key=lambda r: (-r.get("score", 0), r["detected"]))
+    cand.sort(key=lambda r: (digest_rank(r), -r.get("score", 0), r["detected"]))
     picked = []
     for r in cand:
         toks = tokens(r["title"])
@@ -695,20 +769,25 @@ def digest_pick(rows, since_ts, now_ts):
         if any(p["type"] == r["type"] and (norm_title(p["title"]) == norm_title(r["title"])
                                            or same_event(tokens(p["title"]), toks)) for p in picked):
             continue
-        picked.append(r)
+        picked.append(dict(r, link=digest_link(r, rows)))
         if len(picked) == DIGEST_TOP:
             break
     return picked, len(cand)
 
 
 def digest_text(picked, total, now):
-    title = f"FÁFNIR: DAILY DIGEST: top {len(picked)} of {total} logged"
-    lines = []
+    """Text only, never an attachment: ntfy turns a body over 4096 bytes into a file, so items are
+    left off the end if the body would pass MAX_BODY_BYTES."""
+    foot = f"Tier 2 items since the last digest, best first. Sent {ampm(now, True)}"
+    lines, shown = [], 0
     for i, r in enumerate(picked, 1):
-        lines.append(f"{i}. {r['type']}: {clip(r['title'], 110)} ({clip(r['source'], 40)})")
-        lines.append(r.get("direct_url") or r["url"])
-    lines.append(f"Tier 2 items since the last digest, best first. Sent {ampm(now, True)}")
-    return title, "\n".join(lines)
+        item = [f"{i}. {r['type']}: {clip(r['title'], 110)} ({clip(r['source'], 40)})", r.get("link") or r["url"]]
+        if len("\n".join(lines + item + [foot]).encode("utf-8")) > MAX_BODY_BYTES:
+            break
+        lines += item
+        shown += 1
+    title = f"FÁFNIR: DAILY DIGEST: top {shown} of {total} logged"
+    return title, "\n".join(lines + [foot])
 
 
 def digest_due(st, now):
@@ -739,14 +818,18 @@ class NtfySink:
 
     def push(self, it, now):
         title, body = push_text(it, now)
-        return self.send(title, body, it.get("direct_url") or it["url"])
+        return self.send(title, body, it.get("direct_url") or google_news_direct(it["url"]) or it["url"])
 
     def send(self, title, body, link):
+        """Plain UTF-8 text under MAX_BODY_BYTES, so ntfy never turns it into a file attachment."""
         headers = {"Title": header_text(title), "Tags": "dragon"}
         if link:
             headers["Click"] = link
+        data = body.encode("utf-8")
+        if len(data) > MAX_BODY_BYTES:
+            data = data[:MAX_BODY_BYTES - 3].decode("utf-8", "ignore").encode("utf-8") + "…".encode("utf-8")
         try:
-            self.fetcher.request(NTFY_URL + urllib.parse.quote(self.topic, safe=""), data=body.encode("utf-8"), headers=headers)
+            self.fetcher.request(NTFY_URL + urllib.parse.quote(self.topic, safe=""), data=data, headers=headers)
             return True
         except RuntimeError as e:
             print(f"push failed: {e}", file=sys.stderr)

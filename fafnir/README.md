@@ -48,8 +48,14 @@ source, the time (12-hour, Eastern), which rule fired ("Why: ...") and the link.
 dragon icon so they look different from Nidhogg ones.
 
 **Daily digest:** the first run at or after 8:00 PM ET sends one push, `FÁFNIR: DAILY DIGEST`,
-with the top 5 tier 2 items logged since the previous digest (at most 24 hours back), ranked by
-score, each with its type, source and link. Items whose event already went out as a tier 1 push
+with the top 5 tier 2 items logged since the previous digest (at most 24 hours back), each with
+its type, source and link. Hacker News, TechCrunch, The Verge, Ars Technica and Engadget items come
+first, then Federal Register and Deathwatch, then Google News; by score within each group. Weather,
+shop and restaurant stories are left out (and are dropped from Google News as soon as they are
+fetched), and so is any Google News item without a tech word (app, software, platform, API, SaaS,
+startup, developer, AI, cloud, subscription service, plugin, extension). A Google News link is
+replaced by the same story's link from Hacker News or an RSS feed when the log has one, or by the
+address inside older-style Google links; newer Google links are encrypted and stay as they are. Items whose event already went out as a tier 1 push
 are skipped, and so are repeats of one event. It does not count toward the 4-a-day cap. If nothing
 was logged, nothing is sent.
 
@@ -72,3 +78,6 @@ was logged, nothing is sent.
 - `python fafnir/radar.py --backtest --start 2026-11-15 --end 2026-12-06 --out report.json`: replay
   HN, Google News and the Federal Register for a past window (HN points are today's totals, so that
   rule looks better in a backtest than it will live).
+
+Pushes are always plain UTF-8 text with links, never file attachments: ntfy turns a body over
+4096 bytes (or one that is not UTF-8) into a file, so bodies are kept under 3800 bytes.

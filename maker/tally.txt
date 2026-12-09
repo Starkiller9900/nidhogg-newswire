@@ -1,26 +1,26 @@
-Maker paper test tally, 2026-12-07 22:28 EST. Descriptive counts only, no verdict.
+Maker paper test tally, 2026-12-08 22:29 EST. Descriptive counts only, no verdict.
 
-TALLY: orders 148, filled 122, settled 76, NO-arm filled-and-settled 60, cost 26.8800, profit0 7.1200, profit1 6.5200
+TALLY: orders 154, filled 126, settled 91, NO-arm filled-and-settled 72, cost 33.2600, profit0 9.7400, profit1 9.0200
 
 NO arm:
-  fill rate, all posted:            97/114 (85.1%)
-  fill rate, closed orders (S/S+X): 60/63 (95.2%)
-  median wait to fill:              34.6 h (n=97)
-  win rate of filled+settled:       34/60 (56.7%)
+  fill rate, all posted:            100/119 (84.0%)
+  fill rate, closed orders (S/S+X): 72/75 (96.0%)
+  median wait to fill:              34.7 h (n=100)
+  win rate of filled+settled:       43/72 (59.7%)
   unfilled, would have won:         0 of 3 closed unfilled
 
 YES control:
-  fill rate, all posted:            25/34 (73.5%)
-  fill rate, closed orders (S/S+X): 16/18 (88.9%)
-  median wait to fill:              82.3 h (n=25)
-  win rate of filled+settled:       10/16 (62.5%)
-  unfilled, would have won:         0 of 2 closed unfilled
+  fill rate, all posted:            26/35 (74.3%)
+  fill rate, closed orders (S/S+X): 19/22 (86.4%)
+  median wait to fill:              80.7 h (n=26)
+  win rate of filled+settled:       11/19 (57.9%)
+  unfilled, would have won:         0 of 3 closed unfilled
 
 NO arm by series (filled and settled):
-  earnings calls (EARNINGSMENTION): posted 105, settled fills 54, wins 30/54 (55.6%), cost 24.0500, profit0 5.9500, profit1 5.4100
+  earnings calls (EARNINGSMENTION): posted 110, settled fills 66, wins 39/66 (59.1%), cost 30.4300, profit0 8.5700, profit1 7.9100
   other: posted 9, settled fills 6, wins 4/6 (66.7%), cost 2.8300, profit0 1.1700, profit1 1.1100
 
-Distinct events with a NO order:            40
-Distinct events with a settled NO fill:     23
-Days since 22 Nov 2026 (ET):                15
-Check progress: settled NO fills 60/150, events 23/100, days 15/14
+Distinct events with a NO order:            42
+Distinct events with a settled NO fill:     27
+Days since 22 Nov 2026 (ET):                16
+Check progress: settled NO fills 72/150, events 27/100, days 16/14

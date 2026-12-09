@@ -1,5 +1,5 @@
 {
- "last_check": "2026-12-09T15:30:37-05:00",
+ "last_check": "2026-12-09T16:30:24-05:00",
  "last_scan": "2026-12-09T15:30:37-05:00",
  "lists_failed": {},
  "lists_ok": [
@@ -11,5 +11,5 @@
   "REGULAR"
  ],
  "rows_logged": 1,
- "status": "scanned"
+ "status": "skipped: market closed"
 }

@@ -1,13 +1,15 @@
 {
- "last_check": "2026-12-10T11:30:35-05:00",
- "last_scan": "2026-12-10T11:30:35-05:00",
- "lists_failed": {
-  "day_gainers": "HTTP 429",
-  "day_losers": "skipped: Yahoo returned HTTP 429 earlier this run",
-  "most_actives": "skipped: Yahoo returned HTTP 429 earlier this run"
- },
- "lists_ok": [],
- "market_state": [],
+ "last_check": "2026-12-10T12:00:33-05:00",
+ "last_scan": "2026-12-10T12:00:33-05:00",
+ "lists_failed": {},
+ "lists_ok": [
+  "day_gainers",
+  "day_losers",
+  "most_actives"
+ ],
+ "market_state": [
+  "REGULAR"
+ ],
  "rows_logged": 0,
  "status": "scanned"
 }

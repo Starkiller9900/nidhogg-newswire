@@ -1,10 +1,10 @@
 {
- "last_run_utc": "2026-12-11T19:27:42+00:00",
- "last_run_et": "2026-12-11T14:27:42-05:00",
- "slot": "2026-12-11T14:23-05:00",
+ "last_run_utc": "2026-12-12T03:25:30+00:00",
+ "last_run_et": "2026-12-11T22:25:30-05:00",
+ "slot": "2026-12-11T22:23-05:00",
  "dry_run": false,
  "maker_py_sha256": "739576346e3b1d630259d751d63aa819bac79bf75ffe48c0fcd60caeddc6cdea",
- "orders_loaded": 154,
+ "orders_loaded": 155,
  "maker_exit_code": 0,
  "http_403": {
   "count": 0,
@@ -19,17 +19,17 @@
   "lines": []
  },
  "ok": true,
- "new_orders": 1,
- "new_orders_no": 1,
+ "new_orders": 0,
+ "new_orders_no": 0,
  "new_orders_yes_control": 0,
- "updated_orders": 5,
- "new_fills": 1,
- "newly_settled_filled": 4,
+ "updated_orders": 0,
+ "new_fills": 0,
+ "newly_settled_filled": 0,
  "newly_closed_unfilled": 0,
- "newly_settled": 4,
+ "newly_settled": 0,
  "script_summary": [
   "series scanned 502 open markets 2243",
-  "candidates in window 98 new NO+control orders 1"
+  "candidates in window 98 new NO+control orders 0"
  ],
  "tally_line": "TALLY: orders 155, filled 140, settled 117, NO-arm filled-and-settled 92, cost 42.9100, profit0 12.0900, profit1 11.1700",
  "orders_after": 155,

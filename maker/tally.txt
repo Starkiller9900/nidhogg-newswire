@@ -1,26 +1,26 @@
-Maker paper test tally, 2026-12-10 22:28 EST. Descriptive counts only, no verdict.
+Maker paper test tally, 2026-12-11 22:28 EST. Descriptive counts only, no verdict.
 
-TALLY: orders 154, filled 138, settled 113, NO-arm filled-and-settled 89, cost 41.4500, profit0 10.5500, profit1 9.6600
+TALLY: orders 155, filled 140, settled 117, NO-arm filled-and-settled 92, cost 42.9100, profit0 12.0900, profit1 11.1700
 
 NO arm:
-  fill rate, all posted:            110/119 (92.4%)
-  fill rate, closed orders (S/S+X): 89/93 (95.7%)
-  median wait to fill:              37.1 h (n=110)
-  win rate of filled+settled:       52/89 (58.4%)
+  fill rate, all posted:            112/120 (93.3%)
+  fill rate, closed orders (S/S+X): 92/96 (95.8%)
+  median wait to fill:              37.6 h (n=112)
+  win rate of filled+settled:       55/92 (59.8%)
   unfilled, would have won:         0 of 4 closed unfilled
 
 YES control:
   fill rate, all posted:            28/35 (80.0%)
-  fill rate, closed orders (S/S+X): 24/27 (88.9%)
+  fill rate, closed orders (S/S+X): 25/28 (89.3%)
   median wait to fill:              80.7 h (n=28)
-  win rate of filled+settled:       12/24 (50.0%)
+  win rate of filled+settled:       12/25 (48.0%)
   unfilled, would have won:         0 of 3 closed unfilled
 
 NO arm by series (filled and settled):
-  earnings calls (EARNINGSMENTION): posted 110, settled fills 80, wins 47/80 (58.8%), cost 36.9100, profit0 10.0900, profit1 9.2900
+  earnings calls (EARNINGSMENTION): posted 111, settled fills 83, wins 50/83 (60.2%), cost 38.3700, profit0 11.6300, profit1 10.8000
   other: posted 9, settled fills 9, wins 5/9 (55.6%), cost 4.5400, profit0 0.4600, profit1 0.3700
 
 Distinct events with a NO order:            42
-Distinct events with a settled NO fill:     33
-Days since 22 Nov 2026 (ET):                18
-Check progress: settled NO fills 89/150, events 33/100, days 18/14
+Distinct events with a settled NO fill:     34
+Days since 22 Nov 2026 (ET):                19
+Check progress: settled NO fills 92/150, events 34/100, days 19/14

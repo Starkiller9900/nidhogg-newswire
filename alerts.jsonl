@@ -2172,3 +2172,4 @@
 {"item_time": "2026-12-13T17:44:25-05:00", "detected": "2026-12-13T17:45:22-05:00", "tier": 1, "source": "NYT Business", "title": "Rare Earth Shortages Raise the Stakes for Trump’s Meeting With Xi", "url": "https://www.nytimes.com/2026/12/13/business/china-us-rare-earths.html", "match": "Nvidia"}
 {"item_time": "2026-12-13T18:04:41-05:00", "detected": "2026-12-13T18:05:25-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: MIA (thunderstorms)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
 {"item_time": "2026-12-13T18:04:41-05:00", "detected": "2026-12-13T18:05:25-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: FLL (thunderstorms)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
+{"item_time": "2026-12-13T18:19:47-05:00", "detected": "2026-12-13T18:20:31-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: DFW (STAFFING)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}

@@ -1,32 +1,32 @@
 {
- "last_run_et": "2026-12-13T08:35:32-05:00",
- "last_run_utc": "2026-12-13T13:35:32+00:00",
- "slot": "2026-12-13T08:31-05:00",
+ "last_run_et": "2026-12-13T12:35:28-05:00",
+ "last_run_utc": "2026-12-13T17:35:28+00:00",
+ "slot": "2026-12-13T12:31-05:00",
  "dry_run": false,
  "file": "2026-12-13.jsonl",
- "file_bytes": 26680,
- "rows_written": 30,
+ "file_bytes": 34921,
+ "rows_written": 20,
  "rows_dropped_for_size": {
   "this_run": 0,
   "today": 0
  },
  "digest": "digest-2026-12-13.md",
- "digest_bytes": 5665,
+ "digest_bytes": 6727,
  "digest_over_target": false,
- "sources_ok": 11,
+ "sources_ok": 10,
  "sources_total": 11,
  "sources": {
   "TAPE": {
    "status": "OK",
    "rows": 9,
    "already_logged": 0,
-   "window_since_et": "2026-12-13T04:05:30-05:00"
+   "window_since_et": "2026-12-13T08:05:32-05:00"
   },
   "BLS calendar": {
    "status": "OK",
-   "rows": 1,
-   "already_logged": 0,
-   "window_since_et": "2026-12-13T04:05:30-05:00",
+   "rows": 0,
+   "already_logged": 1,
+   "window_since_et": "2026-12-13T08:05:32-05:00",
    "events_in_calendar": 313,
    "calendar_last_event_et": "2026-12-30T10:00:00-05:00"
   },
@@ -34,58 +34,57 @@
    "status": "OK",
    "rows": 0,
    "already_logged": 0,
-   "window_since_et": "2026-12-13T04:05:30-05:00",
+   "window_since_et": "2026-12-13T08:05:32-05:00",
    "events_in_calendar": 170,
    "calendar_last_event_et": "2027-12-22T08:30:00-05:00"
   },
   "Fed press releases": {
-   "status": "OK",
+   "status": "HTTP 404",
    "rows": 0,
-   "already_logged": 0,
-   "window_since_et": "2026-12-13T04:05:30-05:00"
+   "error": "HTTP 404 from www.federalreserve.gov"
   },
   "FR presidential": {
    "status": "OK",
    "rows": 0,
    "already_logged": 1,
-   "window_since_et": "2026-12-13T04:05:30-05:00"
+   "window_since_et": "2026-12-13T08:05:32-05:00"
   },
   "SEC 8-K": {
    "status": "OK",
    "rows": 0,
    "already_logged": 0,
-   "window_since_et": "2026-12-13T04:05:30-05:00",
+   "window_since_et": "2026-12-13T08:05:32-05:00",
    "pages": 1
   },
   "BBC Business": {
    "status": "OK",
    "rows": 0,
    "already_logged": 0,
-   "window_since_et": "2026-12-13T04:05:30-05:00"
+   "window_since_et": "2026-12-13T08:05:32-05:00"
   },
   "NYT Business": {
    "status": "OK",
-   "rows": 3,
-   "already_logged": 0,
-   "window_since_et": "2026-12-13T04:05:30-05:00"
+   "rows": 0,
+   "already_logged": 1,
+   "window_since_et": "2026-12-13T08:05:32-05:00"
   },
   "FAA": {
    "status": "OK",
    "rows": 0,
-   "already_logged": 8,
-   "window_since_et": "2026-12-13T04:05:30-05:00"
+   "already_logged": 7,
+   "window_since_et": "2026-12-13T08:05:32-05:00"
   },
   "NWS": {
    "status": "OK",
-   "rows": 17,
-   "already_logged": 33,
-   "window_since_et": "2026-12-13T04:05:30-05:00"
+   "rows": 11,
+   "already_logged": 31,
+   "window_since_et": "2026-12-13T08:05:32-05:00"
   },
   "FR public inspection": {
    "status": "OK",
    "rows": 0,
    "already_logged": 0,
-   "window_since_et": "2026-12-13T04:05:30-05:00"
+   "window_since_et": "2026-12-13T08:05:32-05:00"
   }
  }
 }

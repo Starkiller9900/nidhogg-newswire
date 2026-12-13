@@ -2167,3 +2167,4 @@
 {"item_time": "2026-12-12T17:54:48-05:00", "detected": "2026-12-12T17:55:16-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: TEB (VIP)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
 {"item_time": "2026-12-12T17:59:53-05:00", "detected": "2026-12-12T18:00:32-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: CDW (VIP)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
 {"item_time": "2026-12-12T19:14:43-05:00", "detected": "2026-12-12T19:15:20-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: TEB (STAFFING)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
+{"item_time": "2026-12-13T16:34:39-05:00", "detected": "2026-12-13T16:35:18-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: IAH (thunderstorms)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}

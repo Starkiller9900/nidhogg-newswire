@@ -2173,3 +2173,4 @@
 {"item_time": "2026-12-13T18:04:41-05:00", "detected": "2026-12-13T18:05:25-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: MIA (thunderstorms)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
 {"item_time": "2026-12-13T18:04:41-05:00", "detected": "2026-12-13T18:05:25-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: FLL (thunderstorms)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
 {"item_time": "2026-12-13T18:19:47-05:00", "detected": "2026-12-13T18:20:31-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: DFW (STAFFING)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
+{"item_time": "2026-12-14T01:10:40-05:00", "detected": "2026-12-14T01:10:40-05:00", "tier": "error", "source": "SEC 8-K", "title": "source failed: The read operation timed out", "url": "", "match": ""}

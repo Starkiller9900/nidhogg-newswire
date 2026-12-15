@@ -1,15 +1,7 @@
 {
  "alerts": {
-  "BTC-USD|regular|2026-12-07": {
-   "day": "2026-12-07",
-   "steps": 1
-  },
   "DELL|premarket|2026-12-11": {
    "day": "2026-12-11",
-   "steps": 1
-  },
-  "DELL|regular|2026-12-07": {
-   "day": "2026-12-07",
    "steps": 1
   },
   "DELL|regular|2026-12-11": {
@@ -22,10 +14,6 @@
   },
   "ES=F|overnight|2026-12-11": {
    "day": "2026-12-11",
-   "steps": 1
-  },
-  "MU|regular|2026-12-07": {
-   "day": "2026-12-07",
    "steps": 1
   },
   "MU|regular|2026-12-09": {

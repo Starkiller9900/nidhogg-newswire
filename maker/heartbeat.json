@@ -1,7 +1,7 @@
 {
- "last_run_utc": "2026-12-17T11:25:26+00:00",
- "last_run_et": "2026-12-17T06:25:26-05:00",
- "slot": "2026-12-17T06:23-05:00",
+ "last_run_utc": "2026-12-17T19:25:28+00:00",
+ "last_run_et": "2026-12-17T14:25:28-05:00",
+ "slot": "2026-12-17T14:23-05:00",
  "dry_run": false,
  "maker_py_sha256": "739576346e3b1d630259d751d63aa819bac79bf75ffe48c0fcd60caeddc6cdea",
  "orders_loaded": 159,
@@ -15,25 +15,23 @@
   "lines": []
  },
  "exceptions": {
-  "count": 1,
-  "lines": [
-   "EXC [Errno 104] Connection reset by peer /markets?series_ticker=KXEARNINGSMENTIONTOL&status=open&limit=200"
-  ]
+  "count": 0,
+  "lines": []
  },
  "ok": true,
  "new_orders": 0,
  "new_orders_no": 0,
  "new_orders_yes_control": 0,
- "updated_orders": 0,
- "new_fills": 0,
- "newly_settled_filled": 0,
+ "updated_orders": 13,
+ "new_fills": 1,
+ "newly_settled_filled": 12,
  "newly_closed_unfilled": 0,
- "newly_settled": 0,
+ "newly_settled": 12,
  "script_summary": [
-  "series scanned 502 open markets 2469",
+  "series scanned 502 open markets 2424",
   "candidates in window 25 new NO+control orders 0"
  ],
- "tally_line": "TALLY: orders 159, filled 151, settled 121, NO-arm filled-and-settled 95, cost 44.5400, profit0 12.4600, profit1 11.5100",
+ "tally_line": "TALLY: orders 159, filled 152, settled 133, NO-arm filled-and-settled 104, cost 48.8100, profit0 16.1900, profit1 15.1500",
  "orders_after": 159,
  "milestone": "not reached"
 }

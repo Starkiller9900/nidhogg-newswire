@@ -1,4 +1,4 @@
-Maker paper test tally, 2026-12-15 22:29 EST. Descriptive counts only, no verdict.
+Maker paper test tally, 2026-12-16 22:29 EST. Descriptive counts only, no verdict.
 
 TALLY: orders 159, filled 151, settled 121, NO-arm filled-and-settled 95, cost 44.5400, profit0 12.4600, profit1 11.5100
 
@@ -22,5 +22,5 @@ NO arm by series (filled and settled):
 
 Distinct events with a NO order:            43
 Distinct events with a settled NO fill:     35
-Days since 22 Nov 2026 (ET):                23
-Check progress: settled NO fills 95/150, events 35/100, days 23/14
+Days since 22 Nov 2026 (ET):                24
+Check progress: settled NO fills 95/150, events 35/100, days 24/14

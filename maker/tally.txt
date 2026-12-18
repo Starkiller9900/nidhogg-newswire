@@ -1,26 +1,26 @@
-Maker paper test tally, 2026-12-16 22:29 EST. Descriptive counts only, no verdict.
+Maker paper test tally, 2026-12-17 22:29 EST. Descriptive counts only, no verdict.
 
-TALLY: orders 159, filled 151, settled 121, NO-arm filled-and-settled 95, cost 44.5400, profit0 12.4600, profit1 11.5100
+TALLY: orders 159, filled 152, settled 145, NO-arm filled-and-settled 113, cost 53.3800, profit0 14.6200, profit1 13.4900
 
 NO arm:
   fill rate, all posted:            119/123 (96.7%)
-  fill rate, closed orders (S/S+X): 95/99 (96.0%)
+  fill rate, closed orders (S/S+X): 113/117 (96.6%)
   median wait to fill:              37.5 h (n=119)
-  win rate of filled+settled:       57/95 (60.0%)
+  win rate of filled+settled:       68/113 (60.2%)
   unfilled, would have won:         0 of 4 closed unfilled
 
 YES control:
-  fill rate, all posted:            32/36 (88.9%)
-  fill rate, closed orders (S/S+X): 26/29 (89.7%)
-  median wait to fill:              83.8 h (n=32)
-  win rate of filled+settled:       12/26 (46.2%)
+  fill rate, all posted:            33/36 (91.7%)
+  fill rate, closed orders (S/S+X): 32/35 (91.4%)
+  median wait to fill:              85.3 h (n=33)
+  win rate of filled+settled:       13/32 (40.6%)
   unfilled, would have won:         0 of 3 closed unfilled
 
 NO arm by series (filled and settled):
-  earnings calls (EARNINGSMENTION): posted 114, settled fills 86, wins 52/86 (60.5%), cost 40.0000, profit0 12.0000, profit1 11.1400
+  earnings calls (EARNINGSMENTION): posted 114, settled fills 104, wins 63/104 (60.6%), cost 48.8400, profit0 14.1600, profit1 13.1200
   other: posted 9, settled fills 9, wins 5/9 (55.6%), cost 4.5400, profit0 0.4600, profit1 0.3700
 
 Distinct events with a NO order:            43
-Distinct events with a settled NO fill:     35
-Days since 22 Nov 2026 (ET):                24
-Check progress: settled NO fills 95/150, events 35/100, days 24/14
+Distinct events with a settled NO fill:     41
+Days since 22 Nov 2026 (ET):                25
+Check progress: settled NO fills 113/150, events 41/100, days 25/14

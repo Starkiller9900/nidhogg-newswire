@@ -3169,3 +3169,5 @@
 {"item_time": "2026-12-19T12:45:19-05:00", "detected": "2026-12-19T12:45:36-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: RIL (airport volume)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
 {"item_time": "2026-12-19T19:00:40-05:00", "detected": "2026-12-19T19:00:40-05:00", "tier": "error", "source": "NWS", "title": "source failed: HTTP 502 from api.weather.gov", "url": "", "match": ""}
 {"item_time": "2026-12-19T20:00:45-05:00", "detected": "2026-12-19T20:00:45-05:00", "tier": "error", "source": "NWS", "title": "source failed: HTTP 502 from api.weather.gov", "url": "", "match": ""}
+{"item_time": "2026-12-20T01:55:22-05:00", "detected": "2026-12-20T01:55:22-05:00", "tier": "error", "source": "Federal Register", "title": "source failed: HTTP 403 from www.federalregister.gov; skipping this host for this run", "url": "", "match": ""}
+{"item_time": "2026-12-20T01:55:22-05:00", "detected": "2026-12-20T01:55:22-05:00", "tier": "error", "source": "Kalshi series list", "title": "source failed: HTTP 403 from api.elections.kalshi.com; skipping this host for this run", "url": "", "match": ""}

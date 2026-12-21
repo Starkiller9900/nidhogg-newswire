@@ -3181,3 +3181,4 @@
 {"item_time": "2026-12-20T18:00:28-05:00", "detected": "2026-12-20T18:10:24-05:00", "tier": 1, "source": "prices", "title": "ES=F +2.2% overnight (futures)", "url": "https://finance.yahoo.com/quote/ES%3DF", "match": "ES=F move >= 2%"}
 {"item_time": "2026-12-20T18:35:03-05:00", "detected": "2026-12-20T18:35:21-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: EWR (airspace volume)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
 {"item_time": "2026-12-20T18:51:01-05:00", "detected": "2026-12-20T19:00:48-05:00", "tier": 1, "source": "prices", "title": "NQ=F +3.0% overnight (futures)", "url": "https://finance.yahoo.com/quote/NQ%3DF", "match": "NQ=F move >= 3%"}
+{"item_time": "2026-12-20T19:05:27-05:00", "detected": "2026-12-20T19:10:26-05:00", "tier": 2, "source": "NWS", "title": "Endangered Missing Person Alert", "url": "https://api.weather.gov/alerts/AS-ID-a3e4573d-fb04-4470-9122-324ce40be10f", "match": "NWS extreme alert"}

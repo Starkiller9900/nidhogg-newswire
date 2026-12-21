@@ -1,8 +1,6 @@
 {
- "last_price_run": "2026-12-20T18:55:21-05:00",
- "symbols_failed": [
-  "ES=F"
- ],
+ "last_price_run": "2026-12-20T19:55:21-05:00",
+ "symbols_failed": [],
  "symbols_fetched": [
   "SPY",
   "QQQ",
@@ -23,6 +21,7 @@
   "CENX",
   "POWL",
   "ECVT",
+  "ES=F",
   "NQ=F",
   "^N225"
  ]

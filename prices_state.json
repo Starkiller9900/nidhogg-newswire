@@ -8,24 +8,12 @@
    "day": "2026-12-17",
    "steps": 1
   },
-  "BTC-USD|regular|2026-12-15": {
-   "day": "2026-12-15",
-   "steps": 1
-  },
   "BTC-USD|regular|2026-12-22": {
    "day": "2026-12-22",
    "steps": 1
   },
-  "CENX|kill-risk|2026-12-15": {
-   "day": "2026-12-15",
-   "steps": 1
-  },
   "CENX|kill-risk|2026-12-16": {
    "day": "2026-12-16",
-   "steps": 1
-  },
-  "CENX|kill|2026-12-15": {
-   "day": "2026-12-15",
    "steps": 1
   },
   "CENX|kill|2026-12-16": {

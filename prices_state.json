@@ -4,21 +4,9 @@
    "day": "2026-12-23",
    "steps": 1
   },
-  "ASX|regular|2026-12-17": {
-   "day": "2026-12-17",
-   "steps": 1
-  },
   "BTC-USD|regular|2026-12-22": {
    "day": "2026-12-22",
    "steps": 1
-  },
-  "DELL|regular|2026-12-17": {
-   "day": "2026-12-17",
-   "steps": 1
-  },
-  "ES=F|overnight|2026-12-17": {
-   "day": "2026-12-17",
-   "steps": 2
   },
   "ES=F|overnight|2026-12-18": {
    "day": "2026-12-18",
@@ -32,16 +20,8 @@
    "day": "2026-12-22",
    "steps": 1
   },
-  "MU|after-hours|2026-12-17": {
-   "day": "2026-12-17",
-   "steps": 1
-  },
   "MU|regular|2026-12-18": {
    "day": "2026-12-18",
-   "steps": 1
-  },
-  "NQ=F|overnight|2026-12-17": {
-   "day": "2026-12-17",
    "steps": 1
   },
   "NQ=F|overnight|2026-12-18": {
@@ -54,26 +34,6 @@
   },
   "NQ=F|overnight|2026-12-22": {
    "day": "2026-12-22",
-   "steps": 1
-  },
-  "NTAP|regular|2026-12-17": {
-   "day": "2026-12-17",
-   "steps": 1
-  },
-  "NVDA|regular|2026-12-17": {
-   "day": "2026-12-17",
-   "steps": 1
-  },
-  "QQQ|regular|2026-12-17": {
-   "day": "2026-12-17",
-   "steps": 1
-  },
-  "SPY|regular|2026-12-17": {
-   "day": "2026-12-17",
-   "steps": 1
-  },
-  "^VIX|regular|2026-12-17": {
-   "day": "2026-12-17",
    "steps": 1
   },
   "^VIX|regular|2026-12-18": {

@@ -1,7 +1,7 @@
 {
- "last_run_utc": "2026-12-26T03:25:34+00:00",
- "last_run_et": "2026-12-25T22:25:34-05:00",
- "slot": "2026-12-25T22:23-05:00",
+ "last_run_utc": "2026-12-26T11:25:35+00:00",
+ "last_run_et": "2026-12-26T06:25:35-05:00",
+ "slot": "2026-12-26T06:23-05:00",
  "dry_run": false,
  "maker_py_sha256": "739576346e3b1d630259d751d63aa819bac79bf75ffe48c0fcd60caeddc6cdea",
  "orders_loaded": 159,
@@ -19,9 +19,9 @@
   "lines": []
  },
  "ok": true,
- "new_orders": 0,
- "new_orders_no": 0,
- "new_orders_yes_control": 0,
+ "new_orders": 4,
+ "new_orders_no": 3,
+ "new_orders_yes_control": 1,
  "updated_orders": 0,
  "new_fills": 0,
  "newly_settled_filled": 0,
@@ -29,9 +29,9 @@
  "newly_settled": 0,
  "script_summary": [
   "series scanned 502 open markets 3041",
-  "candidates in window 0 new NO+control orders 0"
+  "candidates in window 10 new NO+control orders 4"
  ],
- "tally_line": "TALLY: orders 159, filled 152, settled 152, NO-arm filled-and-settled 119, cost 55.9900, profit0 15.0100, profit1 13.8200",
- "orders_after": 159,
+ "tally_line": "TALLY: orders 163, filled 152, settled 152, NO-arm filled-and-settled 119, cost 55.9900, profit0 15.0100, profit1 13.8200",
+ "orders_after": 163,
  "milestone": "not reached"
 }

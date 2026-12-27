@@ -3843,3 +3843,4 @@
 {"item_time": "2026-12-26T16:24:38-05:00", "detected": "2026-12-26T16:25:27-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: EGE (airport volume)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
 {"item_time": "2026-12-26T18:15:30-05:00", "detected": "2026-12-26T18:15:30-05:00", "tier": "error", "source": "Kalshi series list", "title": "source failed: HTTP 429 from api.elections.kalshi.com; skipping this host for this run", "url": "", "match": ""}
 {"item_time": "2026-12-27T00:04:50-05:00", "detected": "2026-12-27T00:05:22-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: LAS (STAFFING)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
+{"item_time": "2026-12-27T01:15:42-05:00", "detected": "2026-12-27T01:15:42-05:00", "tier": "error", "source": "Federal Register", "title": "source failed: HTTP 403 from www.federalregister.gov; skipping this host for this run", "url": "", "match": ""}

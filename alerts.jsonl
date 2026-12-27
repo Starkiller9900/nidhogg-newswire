@@ -3844,3 +3844,4 @@
 {"item_time": "2026-12-26T18:15:30-05:00", "detected": "2026-12-26T18:15:30-05:00", "tier": "error", "source": "Kalshi series list", "title": "source failed: HTTP 429 from api.elections.kalshi.com; skipping this host for this run", "url": "", "match": ""}
 {"item_time": "2026-12-27T00:04:50-05:00", "detected": "2026-12-27T00:05:22-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: LAS (STAFFING)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}
 {"item_time": "2026-12-27T01:15:42-05:00", "detected": "2026-12-27T01:15:42-05:00", "tier": "error", "source": "Federal Register", "title": "source failed: HTTP 403 from www.federalregister.gov; skipping this host for this run", "url": "", "match": ""}
+{"item_time": "2026-12-27T14:19:55-05:00", "detected": "2026-12-27T14:20:24-05:00", "tier": 1, "source": "FAA", "title": "Ground Stop Programs: ASE (airspace volume)", "url": "https://nasstatus.faa.gov/", "match": "ground stop"}

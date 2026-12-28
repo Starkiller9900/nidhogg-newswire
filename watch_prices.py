@@ -22,7 +22,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -37,7 +37,7 @@ QUOTE_PAGE = "https://finance.yahoo.com/quote/"
 NTFY_URL = "https://ntfy.sh/"
 
 SYMBOLS = ["SPY", "QQQ", "^VIX", "NVDA", "MU", "DELL", "DE", "ASX", "EME", "NTAP",
-           "USO", "TLT", "BTC-USD", "CAT", "HUBB", "WMB", "CENX", "POWL", "ECVT",
+           "USO", "TLT", "BTC-USD", "CAT", "HUBB", "WMB", "CENX", "POWL", "ECVT", "MP",
            "ES=F", "NQ=F", "^N225"]   # the last three are overnight gauges
 NO_INTRADAY = {"^VIX", "BTC-USD"}    # index and crypto: daily bars only, no premarket/after-hours
 ALWAYS = "BTC-USD"                    # trades around the clock: checked on every workflow run
@@ -164,34 +164,73 @@ def regular_window(intraday_meta, day):
     return (base + timedelta(hours=9, minutes=30)).timestamp(), (base + timedelta(hours=16)).timestamp()
 
 
-def measure_gauge(symbol, res, now, daily=None):
+def trading_day(ts):
+    """CME trading day of a timestamp: sessions start at 6 PM ET the evening before."""
+    return to_eastern(datetime.fromtimestamp(ts, timezone.utc) + timedelta(hours=6)).date()
+
+
+def contract(symbol, now):
+    """Yahoo's dated quarterly contract for ES=F / NQ=F, e.g. ESH27.CME. Rolls to the next one
+    with the session of the Monday of expiry week (expiry = third Friday of H, M, U, Z)."""
+    day = trading_day(now.timestamp())
+    year, month = day.year, (day.month + 2) // 3 * 3
+    first = date(year, month, 1)
+    expiry = first + timedelta(days=(4 - first.weekday()) % 7 + 14)
+    if day >= expiry - timedelta(days=4):
+        year, month = (year + 1, 3) if month == 12 else (year, month + 3)
+    return f"{symbol[:2]}{'HMUZ'[month // 3 - 1]}{year % 100:02d}.CME"
+
+
+def may_be_closed(day):
+    """Weekdays when CME stock-index futures can have no session at all: New Year's Day, Good
+    Friday, Christmas. (On other US holidays they trade a short session.)"""
+    if (day.month, day.day) in ((1, 1), (12, 25)):
+        return True
+    if day.weekday() == 0 and (day.month, day.day) in ((1, 2), (12, 26)):   # holiday fell on Sunday
+        return True
+    if day.weekday() == 4 and (day.month, day.day) == (12, 24):             # Christmas on Saturday
+        return True
+    y = day.year                                                            # Easter (Gregorian)
+    a, b, c = y % 19, y // 100, y % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * k) // 451
+    n = h + k - 7 * m + 114
+    return day == date(y, n // 31, n % 31 + 1) - timedelta(days=2)
+
+
+def futures_baseline(five_min, day):
+    """(session day, bar timestamp, close): the last 5-minute close before 4:00 PM ET in the session
+    before trading day `day`. On a half day that is simply the last bar before the early close."""
+    sessions = {}
+    for ts, c in five_min:
+        sessions.setdefault(trading_day(ts), []).append((ts, c))
+    prev = day - timedelta(days=1)
+    while prev.weekday() >= 5 or (may_be_closed(prev) and prev not in sessions):
+        prev -= timedelta(days=1)
+    # 9 AM or later on the day itself: if only evening or overnight bars exist, the baseline is missing
+    usable = [(ts, c) for ts, c in sessions.get(prev, []) if et(ts).date() == prev and 9 <= et(ts).hour < 16]
+    if not usable:
+        raise RuntimeError(f"no 5-minute baseline for the {prev.isoformat()} session; not pushing")
+    return (prev, *usable[-1])
+
+
+def measure_gauge(symbol, res, now):
     """Overnight gauge. ^N225: Yahoo's latest price vs Yahoo's prior close (meta.previousClose).
-    ES=F / NQ=F: latest price vs the close of the most recent COMPLETED daily bar, i.e. the last
-    bar dated before the current session's trading day. Yahoo's meta.previousClose for futures
-    can lag after a holiday, so it is only used as a cross-check."""
+    ES=F / NQ=F: `res` is the dated contract's 5-day, 5-minute chart. Latest price vs the last
+    5-minute close before 4:00 PM ET in the last session completed before that price. Both numbers
+    come from the same contract and the same request. If that session has no usable bar this raises,
+    so nothing is pushed; it never uses an older day."""
     meta = res.get("meta") or {}
     price, t = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
     yahoo_prev = meta.get("previousClose") or meta.get("chartPreviousClose")
     if not (price and t):
         raise RuntimeError("no usable price in Yahoo's data")
-    note = None
     if symbol in FUTURES:
-        # CME's trading day starts at 6 PM ET the evening before, so shift 6 hours to get it
-        day = to_eastern(datetime.fromtimestamp(t, timezone.utc) + timedelta(hours=6)).date()
-        session_start = (to_eastern(datetime.fromtimestamp(t, timezone.utc) + timedelta(hours=6))
-                         .replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(hours=6)).timestamp()
-        # completed = dated before the current trading day AND stamped before this session began
-        done = [(et(ts).date(), c) for ts, c in bars(daily or {}) if et(ts).date() < day and ts < session_start]
-        if not done:
-            raise RuntimeError("no completed daily bar to use as the baseline")
-        base_day, ref = done[-1]
-        source = f"last completed daily bar {base_day.isoformat()} close {fmt(ref)}"
-        if yahoo_prev:
-            gap = abs(pct(ref, yahoo_prev))
-            source += f"; Yahoo previousClose {fmt(yahoo_prev)}"
-            if gap > 0.5:
-                note = (f"  {symbol}: baseline = {source} (they differ by {gap:.1f}%; using the daily bar "
-                        f"because previousClose can lag after a holiday)")
+        day = trading_day(t)
+        base_day, bar_ts, ref = futures_baseline(bars(res), day)
+        source = (f"{meta.get('symbol') or symbol} 5-min close {fmt(ref)}, "
+                  f"bar starting {et(bar_ts).strftime('%a %d %b %I:%M %p')} ET")
         e = to_eastern(now)
         us_open = e.weekday() < 5 and (9, 30) <= (e.hour, e.minute) < (16, 0)
         label = "(futures)" if us_open else "overnight (futures)"
@@ -205,7 +244,7 @@ def measure_gauge(symbol, res, now, daily=None):
                      "type": "overnight", "ts": t, "day": day.isoformat(),
                      "base_day": base_day.isoformat() if base_day else None, "source": source,
                      "ref_day": base_day.isoformat() if base_day else None},
-            "close": None, "note": note}
+            "close": None}
 
 
 def measure(symbol, daily, intraday, now):
@@ -416,11 +455,11 @@ def run(dry_run):
     for sym in symbols:
         try:
             if sym in GAUGES:
-                daily = yahoo.chart(sym, "range=5d&interval=1d") if sym in FUTURES else None
-                m = measure_gauge(sym, yahoo.chart(sym, "range=1d&interval=5m&includePrePost=true"), now, daily)
-                if m["note"]:
-                    print(m["note"])
-                results[sym] = m
+                if sym in FUTURES:   # dated contract; live price and baseline from this one request
+                    res = yahoo.chart(contract(sym, now), "range=5d&interval=5m&includePrePost=true")
+                else:
+                    res = yahoo.chart(sym, "range=1d&interval=5m&includePrePost=true")
+                results[sym] = measure_gauge(sym, res, now)
                 fetched.append(sym)
                 continue
             daily = yahoo.chart(sym, "range=5d&interval=1d")

@@ -45,12 +45,20 @@ news poll is never affected. It decides for itself when to do a full check: at m
 are the S&P 500 and Nasdaq futures while US stock markets are closed (Sunday from 6 PM ET, and
 weekdays 8 PM to 4 AM ET).
 
-Symbols: SPY, QQQ, ^VIX, NVDA, MU, DELL, DE, ASX, EME, NTAP, USO, TLT, BTC-USD, CAT, HUBB, WMB, CENX,
+Symbols: SPY, QQQ, ^VIX, NVDA, MU, DELL, DE, ASX, EME, NTAP, USO, TLT, BTC-USD, CAT, HUBB, WMB, CENX, MP,
 plus three overnight gauges: ES=F (S&P 500 futures), NQ=F (Nasdaq futures) and ^N225 (Nikkei 225).
-The gauges compare Yahoo's latest price with Yahoo's own prior settlement or close, and push text
-like `ES=F -2.4% overnight (futures)`.
+They push text like `ES=F -2.4% overnight (futures)`. ^N225 compares Yahoo's latest price with
+Yahoo's own prior close.
 
-It reads Yahoo's daily bars for each symbol, and for stocks and ETFs also the 5-minute bars
+ES=F and NQ=F are fetched as the dated quarterly contract (for example ESH27.CME), switching to the
+next one on the Monday of expiry week (expiry is the third Friday of March, June, September and
+December). The live price and the baseline come from the same 5-day, 5-minute request. The baseline
+is the last 5-minute close before 4:00 PM ET in the last completed session (sessions start at 6 PM
+ET; on a half day it is the last bar before the early close). If that session's baseline is missing,
+the log says so and nothing is pushed; an older day is never used. A futures move is also not pushed
+when its baseline is more than 4 days old.
+
+It reads Yahoo's daily bars for each symbol except the gauges, and for stocks and ETFs also the 5-minute bars
 including premarket and after-hours. Moves are labeled premarket, regular or after-hours.
 It pushes when SPY moves 2% or more, QQQ 3%, ^VIX 15%, ES=F 2%, NQ=F 3%, ^N225 3%, anything else 8%. One push per symbol, per
 kind of alert, per trading day; another only if the move grows by another full step (for example

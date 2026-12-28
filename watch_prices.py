@@ -51,7 +51,7 @@ QUIET_EVERY = 3600     # otherwise: at most once an hour
 SLACK = 60             # workflow start times jitter; without this a 5-minute trigger turns 10 min into 15
 HEARTBEAT_EVERY = 3600
 STALE_HOURS = 20       # don't push a move (or an at-risk print) from data older than this
-BASELINE_MAX_DAYS = 3  # futures: never push a move measured against a baseline older than this
+BASELINE_MAX_DAYS = 4  # futures: never push a move measured against a baseline older than this
 KEEP_DAYS = 7          # forget dedupe entries older than this
 
 

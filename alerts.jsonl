@@ -3911,3 +3911,4 @@
 {"item_time": "2026-12-28T11:30:40-05:00", "detected": "2026-12-28T11:30:40-05:00", "tier": "error", "source": "NWS", "title": "source failed: HTTP 502 from api.weather.gov", "url": "", "match": ""}
 {"item_time": "2026-12-28T11:35:22-05:00", "detected": "2026-12-28T11:35:22-05:00", "tier": "error", "source": "NWS", "title": "source failed: HTTP 502 from api.weather.gov", "url": "", "match": ""}
 {"item_time": "2026-12-28T11:40:25-05:00", "detected": "2026-12-28T11:40:25-05:00", "tier": "error", "source": "NWS", "title": "source failed: HTTP 502 from api.weather.gov", "url": "", "match": ""}
+{"item_time": "2026-12-28T11:45:35-05:00", "detected": "2026-12-28T11:45:35-05:00", "tier": "error", "source": "NWS", "title": "source failed: HTTP 502 from api.weather.gov", "url": "", "match": ""}

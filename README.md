@@ -45,8 +45,8 @@ news poll is never affected. It decides for itself when to do a full check: at m
 are the S&P 500 and Nasdaq futures while US stock markets are closed (Sunday from 6 PM ET, and
 weekdays 8 PM to 4 AM ET).
 
-Symbols: SPY, QQQ, ^VIX, NVDA, MU, DELL, DE, ASX, EME, NTAP, USO, TLT, BTC-USD, CAT, HUBB, WMB, CENX, MP,
-plus three overnight gauges: ES=F (S&P 500 futures), NQ=F (Nasdaq futures) and ^N225 (Nikkei 225).
+Symbols: SPY, QQQ, ^VIX, NVDA, MU, DELL, DE, ASX, EME, NTAP, USO, TLT, BTC-USD, CAT, HUBB, WMB, CENX, POWL,
+ECVT, MP, plus three overnight gauges: ES=F (S&P 500 futures), NQ=F (Nasdaq futures) and ^N225 (Nikkei 225).
 They push text like `ES=F -2.4% overnight (futures)`. ^N225 compares Yahoo's latest price with
 Yahoo's own prior close.
 
@@ -125,7 +125,7 @@ python3 poll.py              # normal run
 python3 poll.py --dry-run    # fetch and print only; sends nothing, writes nothing
 python3 poll.py --test       # runs the 10 test items through the rules and sends ONE test push
 python3 poll.py --last24h    # prints the last 24 hours of tier 2 matches
-python3 watch_prices.py --dry-run   # fetch all 20 symbols and print the moves; sends and writes nothing
+python3 watch_prices.py --dry-run   # fetch all 23 symbols and print the moves; sends and writes nothing
 python3 watch_prices.py --test      # sends ONE fake alert labeled "TEST: price watcher"
 python3 scan_chaos.py --dry-run     # read the mover lists now and print what it would log; writes nothing
 ```

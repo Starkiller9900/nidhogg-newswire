@@ -4,18 +4,6 @@
    "day": "2026-12-23",
    "steps": 1
   },
-  "BTC-USD|regular|2026-12-22": {
-   "day": "2026-12-22",
-   "steps": 1
-  },
-  "ES=F|overnight|2026-12-22": {
-   "day": "2026-12-22",
-   "steps": 1
-  },
-  "NQ=F|overnight|2026-12-22": {
-   "day": "2026-12-22",
-   "steps": 1
-  },
   "^VIX|regular|2026-12-28": {
    "day": "2026-12-28",
    "steps": 1

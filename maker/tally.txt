@@ -1,11 +1,11 @@
-Maker paper test tally, 2026-12-28 22:29 EST. Descriptive counts only, no verdict.
+Maker paper test tally, 2026-12-29 22:30 EST. Descriptive counts only, no verdict.
 
-TALLY: orders 171, filled 157, settled 152, NO-arm filled-and-settled 119, cost 55.9900, profit0 15.0100, profit1 13.8200
+TALLY: orders 171, filled 158, settled 152, NO-arm filled-and-settled 119, cost 55.9900, profit0 15.0100, profit1 13.8200
 
 NO arm:
-  fill rate, all posted:            123/132 (93.2%)
+  fill rate, all posted:            124/132 (93.9%)
   fill rate, closed orders (S/S+X): 119/123 (96.7%)
-  median wait to fill:              36.7 h (n=123)
+  median wait to fill:              36.5 h (n=124)
   win rate of filled+settled:       71/119 (59.7%)
   unfilled, would have won:         0 of 4 closed unfilled
 
@@ -22,5 +22,5 @@ NO arm by series (filled and settled):
 
 Distinct events with a NO order:            46
 Distinct events with a settled NO fill:     43
-Days since 22 Nov 2026 (ET):                36
-Check progress: settled NO fills 119/150, events 43/100, days 36/14
+Days since 22 Nov 2026 (ET):                37
+Check progress: settled NO fills 119/150, events 43/100, days 37/14

@@ -1,9 +1,5 @@
 {
  "alerts": {
-  "ASX|premarket|2026-12-23": {
-   "day": "2026-12-23",
-   "steps": 1
-  },
   "^VIX|regular|2026-12-28": {
    "day": "2026-12-28",
    "steps": 1

@@ -1,6 +1,6 @@
 {
- "last_check": "2027-01-01T08:30:28-05:00",
- "last_scan": "2026-12-31T15:30:26-05:00",
+ "last_check": "2027-01-01T09:30:35-05:00",
+ "last_scan": "2027-01-01T09:30:35-05:00",
  "lists_failed": {},
  "lists_ok": [
   "day_gainers",
@@ -8,8 +8,8 @@
   "most_actives"
  ],
  "market_state": [
-  "REGULAR"
+  "CLOSED"
  ],
  "rows_logged": 0,
- "status": "skipped: market closed"
+ "status": "scanned"
 }

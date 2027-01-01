@@ -1,25 +1,28 @@
 name: poll
-# Reads public news feeds and sends tier 1 alerts via ntfy, then runs the price watcher. See README.md.
+# 1 Jan 2027: news alerts, price alerts, the chaos scanner and the ledger collector were turned OFF at the
+# owner's request. This workflow now only starts the maker paper test (maker.yml) at 06:23, 14:23 and 22:23
+# America/New_York. It saves nothing and sends no phone pushes. To bring the old steps back, restore this
+# file from the commit before this change (git history); the scripts are still in the repo.
 # cron-job.org starts this workflow every 5 minutes (workflow_dispatch). The cron line below is only a backstop.
 
 on:
   schedule:
-    - cron: "3,13,23,33,43,53 * * * *"   # backstop: every 10 minutes (at :03, :13, ... :53); GitHub often starts these late, sometimes 10-30 min
+    - cron: "3,33 * * * *"   # backstop only; GitHub often starts these late
   workflow_dispatch:
     inputs:
       mode:
-        description: "normal, test (one newswire test push), dry-run (print only, news and prices), prices-test (one fake price-alert push)"
+        description: "normal (starts the maker test if a slot is due); any other value does nothing"
         type: choice
         options: [normal, test, dry-run, prices-test]
         default: normal
 
 permissions:
-  contents: write   # only used to commit the state and log files back to this repo
-  actions: write    # only used by the maker dispatch step to start maker.yml
+  contents: read
+  actions: write    # only used to start maker.yml
 
 concurrency:
   group: nidhogg-newswire-poll
-  cancel-in-progress: false   # never run two polls at once
+  cancel-in-progress: false
 
 jobs:
   poll:
@@ -28,83 +31,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Poll news sources
-        env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-          MODE: ${{ inputs.mode || 'normal' }}
-        run: |
-          case "$MODE" in
-            test)        python3 -I poll.py --test ;;
-            dry-run)     python3 -I poll.py --dry-run ;;
-            prices-test) echo "prices-test: news poll skipped" ;;
-            *)           python3 -I poll.py ;;
-          esac
-
-      # The price watcher must never break the news poller: any failure only logs a line.
-      - name: Watch prices
-        if: ${{ (inputs.mode || 'normal') != 'test' }}
-        continue-on-error: true
-        timeout-minutes: 5
-        env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          KILL_LINES: ${{ secrets.KILL_LINES }}
-          MODE: ${{ inputs.mode || 'normal' }}
-        run: |
-          case "$MODE" in
-            dry-run)     args="--dry-run" ;;
-            prices-test) args="--test" ;;
-            *)           args="" ;;
-          esac
-          python3 -I watch_prices.py $args || echo "price watcher exited with an error; the news poll is not affected"
-
-      # Research log only (no phone pushes). Must never break the steps above: failures only log a line.
-      # Off switch without a commit: set the repo variable CHAOS_SCAN to "off" (Settings, Secrets and variables, Actions, Variables).
-      - name: Scan for chaos
-        if: ${{ vars.CHAOS_SCAN != 'off' && ((inputs.mode || 'normal') == 'normal' || inputs.mode == 'dry-run') }}
-        continue-on-error: true
-        timeout-minutes: 3
-        env:
-          MODE: ${{ inputs.mode || 'normal' }}
-        run: |
-          args=""
-          if [ "$MODE" = "dry-run" ]; then args="--dry-run"; fi
-          python3 -I scan_chaos.py $args || echo "chaos scanner exited with an error; the poll and price watcher are not affected"
-
-      - name: Save state files if they changed
-        if: ${{ (inputs.mode || 'normal') == 'normal' }}
-        run: |
-          for f in seen.json alerts.jsonl prices_state.json heartbeat.json chaos.jsonl chaos_state.json chaos_heartbeat.json; do if [ -f "$f" ]; then git add "$f"; fi; done
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "newswire: update state files"
-          git pull --rebase --quiet
-          git push
-
-      # Starts maker.yml once per 06:23 / 14:23 / 22:23 America/New_York slot. See MAKER_PORT.md.
-      # Last step, so it never delays the poll; always() so it still runs when an earlier step failed.
-      # Off unless the repo variable MAKER_SCHEDULE is "on". Must never break the poll: failures only log a line.
+      # Starts maker.yml once per slot. Off unless the repo variable MAKER_SCHEDULE is "on". See MAKER_PORT.md.
       - name: Start maker run if a slot is due
-        if: ${{ always() && vars.MAKER_SCHEDULE == 'on' && (inputs.mode || 'normal') == 'normal' }}
+        if: ${{ vars.MAKER_SCHEDULE == 'on' && (inputs.mode || 'normal') == 'normal' }}
         continue-on-error: true
         timeout-minutes: 2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MAKER_REF: ${{ github.event.repository.default_branch || 'main' }}
         run: python3 -I maker/dispatch.py
-
-      # Starts ledger.yml once per :31 slot (00, 04, 08, 12, 16, 20 America/New_York). See LEDGER_COLLECT.md.
-      # Separate from the maker step above. Off unless the repo variable LEDGER_SCHEDULE is "on".
-      # Must never break the poll: failures only log a line.
-      - name: Start ledger run if a slot is due
-        if: ${{ always() && vars.LEDGER_SCHEDULE == 'on' && (inputs.mode || 'normal') == 'normal' }}
-        continue-on-error: true
-        timeout-minutes: 2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          LEDGER_REF: ${{ github.event.repository.default_branch || 'main' }}
-        run: python3 -I ledger_dispatch.py
